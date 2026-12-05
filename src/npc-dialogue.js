@@ -1,6 +1,7 @@
 import {esc} from './presentation.js';
 import {residentTalk} from './resident-dialogue-lines.js';
 import {afterVillainLine} from './popup-voice.js';
+import {setMediaVolume} from './audio.js';
 
 export const moriWelcome='안녕! 나는 모리야. 동물의 몸과 움직임을 자세히 살펴보고, 찾은 특징으로 기록을 복구해 보자. 네가 그렇게 생각한 까닭도 함께 들려줘!';
 const assets=new URL('../assets/',import.meta.url);
@@ -45,7 +46,7 @@ export function mountNpcVoice(dialog,npc,completed,{enabled,volume,duck,compact=
   const play=()=>{
     if(!dialog.open||document.hidden||!enabled()||!(volume()>0))return;
     stop();const request=epoch;
-    player.currentTime=0;player.volume=Math.min(1,Math.max(0,volume()*trim));
+    player.currentTime=0;setMediaVolume(player,volume()*trim);
     void player.play().catch(()=>{if(epoch===request)idle();});
   };
   replay.hidden=!enabled()||!(volume()>0);

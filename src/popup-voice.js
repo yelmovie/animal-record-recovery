@@ -1,4 +1,5 @@
 import {VOICE_LINES} from './voice-lines.js';
+import {setMediaVolume} from './audio.js';
 // Reads popup text aloud when it appears: request-card intros, the reward change line, an opened resident letter
 // and the map villain's speech bubble.
 // Matching is by exact text (VOICE_LINES). Text behind an open dialog waits until the dialog closes; a line stops when
@@ -31,7 +32,7 @@ export function speakLine(text,{onEnd}={}){
     player.addEventListener('pause',()=>{release?.();release=undefined;});
     for(const name of ['ended','error'])player.addEventListener(name,finish);
   }
-  player.src=new URL('audio/'+clip+'.mp3',assets).href;player.volume=Math.min(1,Math.max(0,opts.volume()));
+  player.src=new URL('audio/'+clip+'.mp3',assets).href;setMediaVolume(player,opts.volume());
   done=onEnd||null;
   player.play()?.catch(finish);
   return true;

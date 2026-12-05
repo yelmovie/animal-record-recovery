@@ -1,5 +1,6 @@
 import {esc} from './presentation.js';
 import {npcDialogue} from './npc-dialogue.js';
+import {setMediaVolume} from './audio.js';
 
 const CLIPS=['opening','rabbit','marine','duck','butterfly','camel','penguin','closing'];
 
@@ -21,7 +22,7 @@ export function mountBroadcastAudio(host,{dialog,enabled,volume,duck,onStart,onF
   const player=document.createElement('audio');
   player.preload='none';player.hidden=true;host.append(player);
   let button=null,queue=[],lines=[],index=0,release=null,epoch=0,ownsDialog=false;
-  let context=null,analyser=null,samples=null,frame=0,lastFrame=0;
+  let analyser=null,samples=null,frame=0,lastFrame=0;
   const message=(target,text)=>{target.parentElement.querySelector('.broadcast-audio-status').textContent=text;};
   function restMouth(){
     cancelAnimationFrame(frame);frame=0;
@@ -41,22 +42,11 @@ export function mountBroadcastAudio(host,{dialog,enabled,volume,duck,onStart,onF
     }
     frame=requestAnimationFrame(animateMouth);
   }
-  function prepareMeter(){
-    const AudioContext=window.AudioContext||window.webkitAudioContext;
-    if(!context&&AudioContext){
-      try{
-        context=new AudioContext();
-        const source=context.createMediaElementSource(player);
-        analyser=context.createAnalyser();analyser.fftSize=1024;
-        samples=new Float32Array(analyser.fftSize);
-        // The broadcast takes were recorded 4 LU quieter than the other voices (earshot 2026-12-05): +3 dB keeps them
-        // within 1 LU of the rest and the loudest peak (rabbit) under -1 dBTP.
-        const lift=context.createGain();lift.gain.value=1.41;
-        source.connect(analyser);analyser.connect(lift);lift.connect(context.destination);
-      }catch{analyser=null;}
-    }
-    void context?.resume().catch(()=>{});
-  }
+  // The mouth meter sits between the player and its gain on the shared context (src/audio.js). The broadcast takes were
+  // recorded 4 LU quieter than the other voices (earshot 2026-12-05): x1.41 (+3 dB) keeps them within 1 LU of the rest
+  // and the loudest peak (rabbit) under -1 dBTP. Without Web Audio the player falls back to its own volume (capped at 1).
+  const meter=context=>{analyser=context.createAnalyser();analyser.fftSize=1024;samples=new Float32Array(analyser.fftSize);return analyser;};
+  const level=()=>setMediaVolume(player,volume()*1.41,meter);
   function stop(resume=false){
     const active=!!button;
     epoch++;player.pause();restMouth();release?.();release=null;
@@ -75,7 +65,7 @@ export function mountBroadcastAudio(host,{dialog,enabled,volume,duck,onStart,onF
   }
   function play(){
     const request=++epoch;
-    prepareMeter();
+    level();
     void player.play().catch(()=>{if(request===epoch)fail();});
   }
   function playClip(){
@@ -85,7 +75,7 @@ export function mountBroadcastAudio(host,{dialog,enabled,volume,duck,onStart,onF
     dialog.querySelector('.broadcast-scene-status').textContent=`${line.cue} · ${index+1}/${queue.length}`;
     dialog.querySelector('[data-broadcast-pause]').textContent='잠깐 멈추기';
     player.src=new URL('../assets/audio/broadcast/'+queue[index]+'.mp3',import.meta.url).href;
-    player.volume=Math.min(1,Math.max(0,volume()));play();
+    play();
   }
   function openScene(){
     dialog.innerHTML=npcDialogue({id:'ranger',name:'하늘이의 살아있는 생태방송'},lines[0].text,{compact:true});
@@ -133,7 +123,7 @@ export function mountBroadcastAudio(host,{dialog,enabled,volume,duck,onStart,onF
   },{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();},{signal});
   window.addEventListener('pagehide',()=>stop(),{signal});
-  const dispose=()=>{stop();events.abort();player.removeAttribute('src');player.load();player.remove();void context?.close().catch(()=>{});};
+  const dispose=()=>{stop();events.abort();player.removeAttribute('src');player.load();player.remove();};
   dispose.stop=()=>stop();
   return dispose;
 }

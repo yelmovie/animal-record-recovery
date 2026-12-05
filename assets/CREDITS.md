@@ -10,7 +10,8 @@
 | OpenAI 이미지 생성(ChatGPT image_gen, Codex 내장 image_gen) | 지도·장면 그림, 제목 그림, 주민 초상화·도구 그림(v2) | 가능 | OpenAI 이용약관상 출력물 권리는 사용자에게 |
 | 사용자 제공 ChatGPT 그림 (2026-09-23 `ChatGPT Image …png`, 2026-10-07 `image/chatgpt_2026-10-07_latest_*.png`) | 마을 지도·건물 복구 조각·하루·모리·주민 시트·지도 표시, 모리 시트·생태 디오라마·수사실 배경 | 확인 필요 (2026-10-20) | 원본 파일과 가공 과정은 아래 "런타임 에셋 출처 보충"에 기록. 생성한 계정·요금제와 계약상 권리 주체 기록이 저장소에 없음 — 사용자 확인 |
 | 사용자 제공 생성 영상 6종 (`gemini_generated_video_*.mp4`) | 동물 움직임 영상(낙타·펭귄 제외) | 확인 필요 (2026-10-20) | 생성 모델·요금제 기록 없음(아래 2026-10-18 기록) — 사용자 확인 |
-| Pixabay 효과음 10종 (2026-10-20 `drop.mp3` 사용 중지로 11→10) | 효과음 | 가능 | Pixabay Content License(출처 표기 불필요·상업 이용 가능) |
+| Pixabay 효과음 9종 (2026-10-20 `drop.mp3`, 2026-12-06 `retry.mp3` 사용 중지로 11→9) | 효과음 | 가능 | Pixabay Content License(출처 표기 불필요·상업 이용 가능) |
+| 직접 만든 오답음 `sfx/wrong.mp3` (2026-12-06) | 오답·다시 해 보기 | 가능 | 외부 음원·생성 서비스 없이 코드로 합성(Claude가 Node 스크립트로 사인파 배음 합성, 권리는 프로젝트 소유). 아래 "오답음" 절 |
 | 과학34 공통 효과음 라이브러리 CC0 8종 (2026-11-17) | 지도 악당 효과음 | 가능 | CC0 1.0(원본 페이지 재확인). 아래 "지도 악당 효과음" 표 |
 | 과학34 공통 효과음 라이브러리 CC0 5종 (2026-11-18) | 성취 카드 효과음 | 가능 | CC0 1.0(원본 페이지 재확인). 아래 "성취 카드" 표 |
 | 나눔스퀘어 네오 | 글꼴 | 가능 | NAVER, SIL OFL 1.1, 원문 `fonts/NanumSquareNeo-OFL.txt` 동봉 |
@@ -45,7 +46,7 @@ AI로만 만든 결과물은 저작권 보호가 제한될 수 있다. 상업 �
 |---|---|---|---|---|
 | sfx/tap.mp3 | 버튼 누를 때 | https://pixabay.com/sound-effects/film-special-effects-bubble-pop-06-351337/ | Universfield | 2026-10-17 |
 | sfx/correct.mp3 | 활동 완료 | https://pixabay.com/sound-effects/technology-puzzle-game-correct-answer-508718/ | cartoon_music | 2026-10-17 |
-| sfx/retry.mp3 | 다시 살펴보기(오답·힌트) | https://pixabay.com/sound-effects/technology-notification-wrong-answer-508690/ | cartoon_music | 2026-10-17 |
+| ~~sfx/retry.mp3~~ (2026-12-06 사용 중지, 파일은 그대로 둠: 성공 차임처럼 들려 `sfx/wrong.mp3`로 교체) | 다시 살펴보기(오답·힌트) | https://pixabay.com/sound-effects/technology-notification-wrong-answer-508690/ | cartoon_music | 2026-10-17 |
 | sfx/star.mp3 | 별이 위쪽 별 칸에 도착 | https://pixabay.com/sound-effects/film-special-effects-collect-points-190037/ | Liecio | 2026-10-17 |
 | sfx/stamp.mp3 | 복구 완료 도장 | https://pixabay.com/sound-effects/film-special-effects-stamp-81635/ | freesound_community | 2026-10-17 |
 | sfx/fanfare.mp3 | 장소 복구 팡파르 | https://pixabay.com/sound-effects/musical-level-up-fanfare-151765/ | Universfield | 2026-10-17 |
@@ -279,3 +280,8 @@ AI로만 만든 결과물은 저작권 보호가 제한될 수 있다. 상업 �
 ## 2026-11-23 인증서 촛농 봉인
 
 사용자가 이번 작업에 직접 제공한 투명 PNG 원본을 알파를 유지한 768px WebP로 변환하여 사용. 원본: 공통 작업 폴더 `_scratch/certificate-wax-20261123/assets/user-wax-seal-reference.png`. 배포본: `assets/ui/certificate-wax-seal-20261123.webp`. 프로젝트별 문구는 별도 텍스트로 합성하며 생성 AI 이미지로 기재하지 않음.
+
+## 오답음 (2026-12-06 교체)
+
+- `sfx/wrong.mp3`: 부드럽게 내려가는 두 음(Bb3 → F3, 두 번째 음이 4반음 처지며 살짝 떨림). 외부 녹음·라이브러리·생성 서비스를 쓰지 않고 코드로 합성했다(스크립트 `tools/synth-wrong.mjs`의 변형 `i`: `node tools/synth-wrong.mjs out.wav i`, 48 kHz WAV → 44.1 kHz 모노 128 kbps MP3). 권리는 프로젝트에 있다.
+- 바꾼 까닭: 원래 `sfx/retry.mp3`(Pixabay)가 earshot에서 「success chime」(z 4.2)으로 들렸다. 새 소리는 「wrong answer, try again」 z 3.4, 「success chime」 z 2.1. 원본 `retry.mp3`는 덮어쓰지 않고 남겨 두었고 빌드에는 들어가지 않는다. 자세한 값은 `docs/reviews/AUDIO-FIX-20261206.md`.

@@ -127,4 +127,12 @@ test('a new record starts the music at 0.85; a saved record keeps its own level,
  assert.equal(freshExpedition().musicVolume,.85);
  const s=freshExpedition();s.musicVolume=.5;assert.equal(restoreExpedition(JSON.stringify(s)).musicVolume,.5);
  delete s.musicVolume;assert.equal(restoreExpedition(JSON.stringify(s)).musicVolume,.85);
+ // A save from before musicMix holding an old default (0.4 or 0.5) moves once to 0.85; a size the learner chose stays,
+ // and the moved record does not move again (2026-12-06).
+ for(const old of [.4,.5]){
+   const before=freshExpedition();delete before.musicMix;before.musicVolume=old;
+   const moved=restoreExpedition(JSON.stringify(before));assert.equal(moved.musicVolume,.85);assert.equal(moved.musicMix,1);
+   moved.musicVolume=old;assert.equal(restoreExpedition(JSON.stringify(moved)).musicVolume,old,'after the move a chosen '+old+' stays');
+ }
+ const chosen=freshExpedition();delete chosen.musicMix;chosen.musicVolume=.3;assert.equal(restoreExpedition(JSON.stringify(chosen)).musicVolume,.3);
 });

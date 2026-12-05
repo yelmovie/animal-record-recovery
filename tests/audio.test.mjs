@@ -82,3 +82,26 @@ test('tapping the same effect again fades the previous copy out instead of stack
     playSound(true,'tap');assert.equal(faded.length,1,'the earlier tap fades out');
   }finally{delete globalThis.window;}
 });
+
+test('iPad Safari ignores el.volume: a same-origin element is wired once to a GainNode that carries its level', async () => {
+  const wired=[];
+  class FakeContext{
+    constructor(){this.state='running';this.destination={};}
+    createMediaElementSource(el){wired.push(el);return {connect(){}};}
+    createGain(){return {gain:{value:1},connect(){}};}
+    createAnalyser(){return {connect(){}};}
+  }
+  globalThis.window={AudioContext:FakeContext};globalThis.location={href:'https://app.test/',origin:'https://app.test'};
+  try{
+    const {setMediaVolume,mediaGain}=await import('../src/audio.js?media');
+    const el={src:'https://app.test/assets/audio/a.mp3',volume:.3};
+    setMediaVolume(el,.8);assert.equal(mediaGain(el).gain.value,.8);assert.equal(el.volume,1,'the element itself stays at full');
+    setMediaVolume(el,1.41);assert.equal(mediaGain(el).gain.value,1.41,'a gain may lift above 1');
+    assert.equal(wired.length,1,'one element is wired once');
+    const tapped={src:'https://app.test/b.mp3',volume:1};let meter=null;
+    setMediaVolume(tapped,.5,context=>meter=context.createAnalyser());assert.ok(meter,'the tap node is built on the shared context');
+    const other={src:'https://cdn.other.test/c.mp3',volume:1};
+    setMediaVolume(other,.4);assert.equal(mediaGain(other),null);assert.equal(other.volume,.4,'another origin keeps its own volume');
+    assert.equal(wired.length,2);
+  }finally{delete globalThis.window;delete globalThis.location;}
+});

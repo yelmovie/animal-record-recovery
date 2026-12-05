@@ -309,7 +309,7 @@ function opts3d(kind){
   if(kind==='scanner'){const pair=OBSERVE_PAIRS[round()],id=pair.includes(s.activeAnimal)?s.activeAnimal:pair[0],list=OBSERVATIONS[id],idx=f=>list.flatMap((o,i)=>f(o)?[i]:[]);
     return {animal:id,parts:list.map(o=>o.label),found:idx(o=>s.observed.includes(o.id)),pinned:idx(o=>pinned.has(o.id)),focus:focusIndex,onFail:fail3d,
       onPick(i){focusIndex=i;pinned.add(list[i].id);if(list[i].id===relook)relook=null;feedback=null;playSound(s.soundEnabled);render();document.querySelector('#announcer').textContent=`${list[i].label}에 관찰핀을 꽂았어.`;},
-      onMiss(hint,pt){playSound(s.soundEnabled,'retry');toast(hint,tapAnchor(pt));}};}
+      onMiss(hint,pt){playSound(s.soundEnabled,'wrong');toast(hint,tapAnchor(pt));}};}
   if(kind==='dome'){const list=DISCOVERIES.slice(step*3,step*3+3);
     return {zones:[...Object.keys(HABITATS),...Object.keys(DOME_ZONES)],names:Object.fromEntries([...Object.entries(HABITATS),...Object.entries(DOME_ZONES)].map(([id,h])=>[id,h.name])),active:DOME_ZONES[activeHabitat]?activeHabitat:(list.find(d=>d.habitat===activeHabitat)||list[0]).habitat,onFail:fail3d,
       extras:Object.entries(DOME_ZONES).map(([zone,z])=>({id:zone,animal:z.animal,habitat:zone,name:z.animalName,found:looked.has(zone)})),
@@ -328,7 +328,7 @@ function opts3d(kind){
     return {section:run.section,animal:run.animal,phase:run.phase,token:run.token,onFail:fail3d,
       onPiece(){playSound(s.soundEnabled,'star');},
       onJump(){playSound(s.soundEnabled,'jump');},
-      onFall(count){if(relay!==run)return;playSound(s.soundEnabled,'retry');if(count>=3&&!run.hint){run.hint=true;render();}},
+      onFall(count){if(relay!==run)return;playSound(s.soundEnabled,'wrong');if(count>=3&&!run.hint){run.hint=true;render();}},
       onEnd(){if(relay===run&&run.phase==='run')crossRelaySection(run);}};}
   return {onFail:fail3d};
 }
@@ -357,10 +357,10 @@ function flipGroups(before){
     el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:`translate(${dx/2}px,${dy/2-(moved?46:0)}px) scale(${moved?1.15:1})`,offset:.5},{transform:'none'}],{duration:moved?950:600,delay:moved?200:0,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'});});
 }
 function go(where){repairingWorkshop=false;cancelCompletion();if(dialog.open)dialog.close();requestCard=null;caseHint=false;labSummary=false;autoEnter=false;picked=null;stopMotion();screen=where;if(where==='map'){mapOverview=restoredPlaces(s).length===STAGES.length;questOpen=false;mapPan=false;}feedback=null;report=null;stroke=null;render();document.querySelector('#announcer').textContent='';document.querySelector('#main')?.classList?.add('screen-enter');document.querySelector('#main')?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
-// One sound per placement: a rejected card already plays 'retry' through say(), so 'drop' is only for accepted ones.
+// One sound per placement: a rejected card already plays 'wrong' through say(), so 'drop' is only for accepted ones.
 let retried=false;
 function dropCard(action,dataset){picked=null;retried=false;act(action,{dataset});if(!retried)playSound(s.soundEnabled,'drop');}
-function say(text,good=false,wrong=[]){if(!good){retried=true;playSound(s.soundEnabled,'retry');}feedback={text,good,wrong};render();document.querySelector('#announcer').textContent=text;}
+function say(text,good=false,wrong=[]){if(!good){retried=true;playSound(s.soundEnabled,'wrong');}feedback={text,good,wrong};render();document.querySelector('#announcer').textContent=text;}
 function resetNpcDialogue(){if(!clearNpcVoice)return;clearNpcVoice();clearNpcVoice=null;dialog.classList.remove('npc-scene-dialog');}
 function modal(title,content,{showClose=true}={}){if(screen==='map'){map?.stop?.();cancelMapWalk();}unmountBroadcast?.stop?.();cancelCompletion();clearActivityProgress();resetNpcDialogue();conceptPlayer?.destroy();conceptPlayer=null;stopMotion();map?.pause?.();if(!dialog.open&&screen==='home'&&browserDepth===0&&pageHistory){browserDepth=1;pageHistory.pushState({...pageHistory.state,appDepth:1},'');}// on home a window gets its own entry, so back closes it before leaving
   dialog.innerHTML=`<header class="dialog-heading"><h2 id="dialog-title">${title}</h2>${showClose?btn(icon('close'),'close-dialog','icon-btn quiet','aria-label="닫기"'):''}</header>${content}`;if(!dialog.open)dialog.showModal();dialog.querySelector?.('[autofocus]')?.focus();}
@@ -810,7 +810,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'commission-predict':if(screen==='commission'&&['more','same','less'].includes(value)){campaignDraft(s,stage,commissionIndex).prediction=value;feedback=null;render();}break;
     case 'commission-trial':if(screen==='commission'){if(!runCommissionTrial(s,stage,commissionIndex))say('시험 전에 결과를 예상해 줘. 예상은 틀려도 괜찮아.');else{feedback={good:true,text:'시험 결과를 표에 적었어. 두 항목을 함께 비교해 줘.'};render();}}break;
     case 'gallery':go('gallery');break;
-    case 'relay-pick':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='pick'&&relayAnimals(s).includes(id)){const check=relayCheck(RELAY_SECTIONS[relay.section].id,id);relay.note=check.text;relay.wrong=check.ok?'':id;if(check.ok){relay.animal=id;relay.phase='ready';}playSound(s.soundEnabled,check.ok?'correct':'retry');render();document.querySelector('#announcer').textContent=check.text;}break;
+    case 'relay-pick':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='pick'&&relayAnimals(s).includes(id)){const check=relayCheck(RELAY_SECTIONS[relay.section].id,id);relay.note=check.text;relay.wrong=check.ok?'':id;if(check.ok){relay.animal=id;relay.phase='ready';}playSound(s.soundEnabled,check.ok?'correct':'wrong');render();document.querySelector('#announcer').textContent=check.text;}break;
     case 'relay-repick':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='ready'){relay.phase='pick';relay.animal='';relay.note='';render();}break;
     // Without 3D the picked animal crosses its place at once; with 3D the learner walks it there.
     case 'relay-go':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='ready'){if(!can3d()){crossRelaySection(relay);break;}relay.phase='run';relay.hint=false;relay.token++;render();document.activeElement?.blur?.();}break;

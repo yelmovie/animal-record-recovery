@@ -8,7 +8,9 @@ let stepNode=null;
 // taps and page turns about -25, right answers and celebrations about -20, map strikes -26...-25 (the third strike the
 // loudest), card and result jingles -21...-20, all well under the voices (about -15). Every cue peaks under -1 dBTP even
 // with the effects slider at 100% (the third strike is held at 1.25 for that).
-const FILES={tap:.59,correct:.36,retry:.75,star:.82,stamp:.9,fanfare:.5,talk:.52,step:.6,door:.48,page:.54,
+// wrong (2026-12-06, docs/reviews/AUDIO-FIX-20261206.md): the old retry.mp3 read as a success chime, so a wrong answer now
+// plays two soft falling notes made in code (-21, 0.9 LU under the right-answer chime). retry.mp3 stays in assets, unused.
+const FILES={tap:.59,correct:.36,wrong:.56,star:.82,stamp:.9,fanfare:.5,talk:.52,step:.6,door:.48,page:.54,
   // Map villain sounds: CC0 files from the shared science library.
   'encounter-swing':.95,'encounter-one':.96,'encounter-two':.59,'encounter-heavy':1.25,'encounter-exit':.5,'encounter-appear':.81,'encounter-contact':1.09,'encounter-victory':.73,
   // Achievement cards (village-rewards.js): fly in, reveal (the two rarest use the longer jingle), land in the slot, full set. Same CC0 library.
@@ -17,7 +19,7 @@ const FILES={tap:.59,correct:.36,retry:.75,star:.82,stamp:.9,fanfare:.5,talk:.52
   unlock:.73,'unlock-sparkle':.66,jump:.59};
 const buffers={},loading={};
 // Synth fallback while a file is still loading or failed: [notes, gap, wave, top-note length].
-const SYNTH={'encounter-swing':[[620,980],.035,'sine',.06,.06],'encounter-heavy':[[196,131],.05,'triangle',.16,.11],'encounter-appear':[[660,880],.08,'sine',.10,.04],'encounter-victory':[[523.25,659.25,783.99,1046.5],.12,'triangle',.35,.08],'encounter-one':[[234],0,'triangle',.07,.10],'encounter-two':[[570,285],.04,'triangle',.11,.09],'encounter-exit':[[420,360,290,210],.052,'sine',.16,.10],'encounter-contact':[[202,162],.045,'triangle',.10,.08],'card-whoosh':[[520,940],.04,'sine',.08,.05],'card-reveal':[[783.99,1046.5,1318.5],.07,'sine',.3,.07],'card-epic':[[659.25,783.99,1046.5,1318.5],.09,'triangle',.4,.07],'card-slot':[[987.77,1318.5],.05,'sine',.12,.08],'card-complete':[[523.25,659.25,783.99,1046.5],.13,'triangle',.5,.08],talk:[[880]],step:[[180],0,'triangle'],door:[[220,330],.08,'triangle'],page:[[700]],drop:[[659.25,987.77],.06,'sine',.14,.16],unlock:[[392,523.25],.06,'triangle',.12,.06],'unlock-sparkle':[[1318.5,1567.98,2093],.06,'sine',.22,.04],jump:[[300,620],.05,'sine',.1,.05],tap:[[640]],correct:[[523.25,659.25,783.99]],retry:[[440,392]],star:[[1046.5,1318.5],.07],stamp:[[160],0,'triangle'],fanfare:[[523.25,659.25,783.99,1046.5],.14,'triangle',.5]};
+const SYNTH={'encounter-swing':[[620,980],.035,'sine',.06,.06],'encounter-heavy':[[196,131],.05,'triangle',.16,.11],'encounter-appear':[[660,880],.08,'sine',.10,.04],'encounter-victory':[[523.25,659.25,783.99,1046.5],.12,'triangle',.35,.08],'encounter-one':[[234],0,'triangle',.07,.10],'encounter-two':[[570,285],.04,'triangle',.11,.09],'encounter-exit':[[420,360,290,210],.052,'sine',.16,.10],'encounter-contact':[[202,162],.045,'triangle',.10,.08],'card-whoosh':[[520,940],.04,'sine',.08,.05],'card-reveal':[[783.99,1046.5,1318.5],.07,'sine',.3,.07],'card-epic':[[659.25,783.99,1046.5,1318.5],.09,'triangle',.4,.07],'card-slot':[[987.77,1318.5],.05,'sine',.12,.08],'card-complete':[[523.25,659.25,783.99,1046.5],.13,'triangle',.5,.08],talk:[[880]],step:[[180],0,'triangle'],door:[[220,330],.08,'triangle'],page:[[700]],drop:[[659.25,987.77],.06,'sine',.14,.16],unlock:[[392,523.25],.06,'triangle',.12,.06],'unlock-sparkle':[[1318.5,1567.98,2093],.06,'sine',.22,.04],jump:[[300,620],.05,'sine',.1,.05],tap:[[640]],correct:[[523.25,659.25,783.99]],wrong:[[233.08,174.61],.19,'triangle',.3],star:[[1046.5,1318.5],.07],stamp:[[160],0,'triangle'],fanfare:[[523.25,659.25,783.99,1046.5],.14,'triangle',.5]};
 // Map villain events (map-encounters.js tone kinds) -> sound names.
 const ENCOUNTER={swing:'encounter-swing',finish:'encounter-heavy',exit:'encounter-exit',appear:'encounter-appear',contact:'encounter-contact',victory:'encounter-victory'};
 export const encounterSound=(kind,hits)=>kind==='hit'?hits===2?'encounter-two':'encounter-one':ENCOUNTER[kind]??null;
@@ -88,6 +90,37 @@ export function playSound(enabled,kind='tap'){
   }catch{ /* Audio unavailability must not block learning. */ }
 }
 
+// Safari on iPad ignores HTMLMediaElement.volume (it always plays at 1), so music, voices and films set their level on a
+// GainNode of the shared context instead: element -> [tap] -> gain -> speakers, wired once per element. Without Web Audio,
+// before the first tap (a context made then starts suspended) or for a file from another origin (no CORS, it would go
+// silent) the element keeps using its own volume. tap: optional factory for a node between the element and the gain
+// (the broadcast's mouth meter).
+const media=new WeakMap();
+export function mediaGain(el,tap){
+  if(media.has(el))return media.get(el);
+  const src=el.currentSrc||el.src||el.querySelector?.('source')?.src;
+  if(!src||typeof navigator!=='undefined'&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)return null;
+  let gain=null;
+  try{
+    const AudioContext=window.AudioContext||window.webkitAudioContext;
+    if(AudioContext&&new URL(src,location.href).origin===location.origin){
+      context ||= new AudioContext();
+      const node=context.createMediaElementSource(el),mid=tap?.(context);
+      gain=context.createGain();
+      if(mid){node.connect(mid);mid.connect(gain);}else node.connect(gain);
+      gain.connect(context.destination);el.volume=1;
+    }
+  }catch{gain=null;}
+  media.set(el,gain);return gain;
+}
+/** Level of a media element: through its GainNode when it has one (may go above 1), else el.volume (0..1). */
+export function setMediaVolume(el,v,tap){
+  const gain=mediaGain(el,tap);
+  if(gain){gain.gain.value=Math.max(0,v);if(context.state!=='running')context.resume().catch(()=>{});}
+  else el.volume=Math.min(1,Math.max(0,v));
+}
+const mediaLevel=el=>media.get(el)?.gain.value??el.volume;
+
 // Background music (Suno tracks, see assets/CREDITS.md): one looping <audio>, faded in and out.
 // village: the whole game. finale: the map finale dialog and the ending (certificate) screen. The finale song is at full
 // level from its first second (its quiet bridge sits at 2:30~2:42), so it always starts from the top.
@@ -108,8 +141,8 @@ export const musicDucked=()=>ducks.size>0;
 // A newer fade on the same element replaces the one still running.
 function fade(el,to,ms,done){
   const token={};ramps.set(el,token);
-  const from=el.volume,start=performance.now();
-  const tick=t=>{if(ramps.get(el)!==token)return;const k=Math.min(1,Math.max(0,(t-start)/ms));el.volume=Math.min(1,Math.max(0,from+(to-from)*k));if(k<1)requestAnimationFrame(tick);else done?.();};
+  const from=mediaLevel(el),start=performance.now();
+  const tick=t=>{if(ramps.get(el)!==token)return;const k=Math.min(1,Math.max(0,(t-start)/ms));setMediaVolume(el,from+(to-from)*k);if(k<1)requestAnimationFrame(tick);else done?.();};
   requestAnimationFrame(tick);
 }
 const settle=()=>{if(music&&!music.paused)fade(music,musicLevel(),200);};
@@ -145,11 +178,11 @@ export function playMusic(key){
   // A song still fading out from an earlier stop (a film, a dialog) is hurried out the same way.
   stopMusic(false,300);const switching=leaving.size>0;for(const [old,end] of leaving)fade(old,0,300,end);
   const el=new Audio(new URL(`../assets/music/${MUSIC[key]}.mp3`,import.meta.url).href);
-  el.loop=true;el.preload='auto';el.volume=0;music=el;musicKey=key;
+  el.loop=true;el.preload='auto';setMediaVolume(el,0);music=el;musicKey=key;
   if(switching&&globalThis.setTimeout)setTimeout(()=>{if(music===el&&el.paused&&!globalThis.document?.hidden)start(el);},320);else start(el);
 }
 if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){
-  const resume=()=>{if(pendingMusic){const key=pendingMusic;pendingMusic=null;playMusic(key);}else if(music?.paused&&!document.hidden)start(music);};
+  const resume=()=>{if(context?.state==='suspended'||context?.state==='interrupted')context.resume().catch(()=>{});if(pendingMusic){const key=pendingMusic;pendingMusic=null;playMusic(key);}else if(music?.paused&&!document.hidden)start(music);};
   document.addEventListener('pointerdown',resume);document.addEventListener('keydown',resume);
   // A fade cannot finish in a hidden tab, so a track that was fading out ends at once.
   const hush=()=>{silence();music?.pause();for(const end of [...leaving.values()])end();};

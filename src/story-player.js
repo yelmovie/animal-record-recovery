@@ -1,4 +1,5 @@
 import {btn,icon} from './presentation.js';
+import {setMediaVolume} from './audio.js';
 
 export const STORIES={
   intro:{title:'자연 기록 마을에 온 걸 환영해',duration:24,poster:'intro-poster-light',video:'intro-light-web',finish:'탐험 시작하기',cues:[
@@ -27,14 +28,13 @@ export function createStoryPlayer(host,{onEnd,volume=0}={}){
   const video=host.querySelector('video'),kind=host.dataset.story,story=STORIES[kind];
   const caption=host.querySelector('.story-caption'),speaker=caption.querySelector('b'),line=caption.querySelector('span'),progress=host.querySelector('progress'),time=host.querySelector('.story-time'),toggle=host.querySelector('.story-control[data-action="story-toggle"]'),overlay=host.querySelector('.story-start-button'),status=host.querySelector('.story-status');
   let disposed=false,failed=false,lastCue=null,starting=false,attempt=0;const listeners=[];
-  if(volume>0)video.volume=Math.min(1,volume);
   const listen=(name,fn)=>{video.addEventListener(name,fn);listeners.push([name,fn]);};
   const format=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
   function sync(){if(disposed)return;const at=video.currentTime||0,cue=storyCue(kind,at),duration=Number.isFinite(video.duration)?video.duration:story.duration;progress.max=duration;progress.value=at;time.textContent=`${format(at)} / ${format(duration)}`;if(cue!==lastCue){speaker.textContent=cue?.[2]||'';line.textContent=cue?.[3]||'';lastCue=cue;}caption.hidden=!cue||video.paused&&at===0;const canPlay=video.paused&&!starting;if(overlay)overlay.hidden=failed||!canPlay;toggle.textContent=canPlay?'재생':'일시정지';toggle.setAttribute('aria-label',canPlay?'영상 재생':'영상 일시정지');}
   async function play(){
     if(disposed||failed)return;
     const ticket=++attempt;
-    starting=true;video.muted=volume<=0;sync();
+    starting=true;video.muted=volume<=0;if(volume>0)setMediaVolume(video,volume);sync();
     try{
       try{await video.play();}
       catch(error){
