@@ -49,7 +49,10 @@ export function mountBroadcastAudio(host,{dialog,enabled,volume,duck,onStart,onF
         const source=context.createMediaElementSource(player);
         analyser=context.createAnalyser();analyser.fftSize=1024;
         samples=new Float32Array(analyser.fftSize);
-        source.connect(analyser);analyser.connect(context.destination);
+        // The broadcast takes were recorded 4 LU quieter than the other voices (earshot 2026-12-05): +3 dB keeps them
+        // within 1 LU of the rest and the loudest peak (rabbit) under -1 dBTP.
+        const lift=context.createGain();lift.gain.value=1.41;
+        source.connect(analyser);analyser.connect(lift);lift.connect(context.destination);
       }catch{analyser=null;}
     }
     void context?.resume().catch(()=>{});

@@ -40,12 +40,16 @@ test('music ducks by label: it comes back only when every voice has let go, and 
   const {duckMusic,setMusicVolume,musicLevel,MUSIC_DUCK,MUSIC_FILES}=await import('../src/audio.js');
   setMusicVolume(.5);assert.equal(musicLevel(), .5);
   const popup=duckMusic('popup'),npc=duckMusic('npc');
-  assert.equal(MUSIC_DUCK, .25);assert.equal(musicLevel(), .125);
-  setMusicVolume(.5);assert.equal(musicLevel(), .125, 'a redraw-time volume sync keeps the duck');
-  setMusicVolume(.8);assert.equal(musicLevel(), .2, 'the slider moves the ducked level too');
-  popup();assert.equal(musicLevel(), .2, 'one voice ending does not release another voice');
+  assert.equal(MUSIC_DUCK, .75);assert.equal(musicLevel(), .375);
+  setMusicVolume(.5);assert.equal(musicLevel(), .375, 'a redraw-time volume sync keeps the duck');
+  setMusicVolume(.8);assert.ok(Math.abs(musicLevel()-.6)<1e-9, 'the slider moves the ducked level too');
+  popup();assert.ok(Math.abs(musicLevel()-.6)<1e-9, 'one voice ending does not release another voice');
   popup();npc();assert.equal(musicLevel(), .8);
   const again=duckMusic('npc');duckMusic('npc');again();assert.equal(musicLevel(), .8, 'one label is one hold, however often it is taken');
+  // Activity screens keep the music a little lower, on top of any duck (2026-12-05 mix standard).
+  const {setMusicCalm,MUSIC_CALM}=await import('../src/audio.js');
+  setMusicCalm(true);assert.equal(MUSIC_CALM,.88);assert.ok(Math.abs(musicLevel()-.8*.88)<1e-9);
+  const held=duckMusic('popup');assert.ok(Math.abs(musicLevel()-.8*.88*.75)<1e-9);held();setMusicCalm(false);assert.equal(musicLevel(),.8);
   setMusicVolume(.5);
   // Both songs ship: the village theme and the finale song (map finale dialog, certificate screen).
   assert.deepEqual(MUSIC_FILES, ['assets/music/village-theme.mp3','assets/music/finale-theme.mp3']);
@@ -59,4 +63,22 @@ test('the stage-open chime and the relay hop have their own files, shipped with 
     assert.ok(existsSync(new URL(`../assets/sfx/${name}.mp3`, import.meta.url)), name);
     assert.match(build, new RegExp(`'${name}'`));
   }
+});
+
+test('tapping the same effect again fades the previous copy out instead of stacking it; another effect is left alone', async () => {
+  const faded=[];
+  class FakeContext{
+    constructor(){this.currentTime=0;this.state='running';this.destination={};}
+    createOscillator(){return {frequency:{},connect(){},disconnect(){},start(){},stop(){}};}
+    createGain(){const gain={setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){faded.push(node);}},node={gain,connect(){},disconnect(){}};return node;}
+    decodeAudioData(){return Promise.reject();}
+  }
+  globalThis.window={AudioContext:FakeContext};
+  try{
+    const {playSound}=await import('../src/audio.js');
+    playSound(true,'correct');await new Promise(r=>setTimeout(r,90));
+    playSound(true,'tap');assert.equal(faded.length,0,'a different effect does not cut the first one');
+    await new Promise(r=>setTimeout(r,90));
+    playSound(true,'tap');assert.equal(faded.length,1,'the earlier tap fades out');
+  }finally{delete globalThis.window;}
 });

@@ -35,6 +35,9 @@ export function mountNpcVoice(dialog,npc,completed,{enabled,volume,duck,compact=
   // -v2: the whole resident talk in one ElevenLabs take (2026-11-18); curator-after-v2 matches the current thanks line.
   const line=npc.id+(completed?'-after':'-before');
   const clip=npc.id==='mori'?'audio/npc-dialogue/mori-welcome.mp3':'audio/npc-dialogue/'+(compact?(line==='curator-after'?'curator-after-v2':line)+'.mp3':line+'-expanded-v2.mp3');
+  // The short lines and Mori's welcome were recorded about 3-4 LU quieter than every other voice (earshot 2026-12-05):
+  // they play at x1.25 (0.8 -> 1.0) so all voices sit within 2 LU of each other.
+  const trim=npc.id==='mori'||compact&&line!=='curator-after'?1.25:1;
   player.preload='none';player.src=new URL(clip,assets).href;player.hidden=true;dialog.append(player);
   let release,epoch=0;
   const idle=()=>{release?.();release=undefined;dialog.dataset.speaking='false';replay.textContent='다시 듣기';};
@@ -42,7 +45,7 @@ export function mountNpcVoice(dialog,npc,completed,{enabled,volume,duck,compact=
   const play=()=>{
     if(!dialog.open||document.hidden||!enabled()||!(volume()>0))return;
     stop();const request=epoch;
-    player.currentTime=0;player.volume=Math.min(1,Math.max(0,volume()));
+    player.currentTime=0;player.volume=Math.min(1,Math.max(0,volume()*trim));
     void player.play().catch(()=>{if(epoch===request)idle();});
   };
   replay.hidden=!enabled()||!(volume()>0);

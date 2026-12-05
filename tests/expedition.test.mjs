@@ -96,7 +96,7 @@ test('older classification progress and completed commissions survive the shorte
 test('music switch and volume survive a reload; older saves follow the old single sound switch',()=>{
   const s=freshExpedition();s.musicVolume=.3;s.musicOn=false;
   const out=restoreExpedition(JSON.stringify(s));assert.equal(out.musicVolume,.3);assert.equal(out.musicOn,false);assert.equal(out.soundEnabled,true);
-  assert.equal(restoreExpedition(JSON.stringify({...s,musicVolume:4})).musicVolume,.5);
+  assert.equal(restoreExpedition(JSON.stringify({...s,musicVolume:4})).musicVolume,.85);
   const {musicOn,...old}=s;assert.equal(restoreExpedition(JSON.stringify({...old,soundEnabled:false})).musicOn,false);
 });
 test('voice switch: new records start on, saves from before the split follow the effects switch, a saved value survives',()=>{
@@ -123,8 +123,8 @@ test('stage 3 runs both photo rounds first, then the frog and crab links; older 
  assert.deepEqual(restoreExpedition(JSON.stringify(s)).activities,s.activities,'a v5 save is read as it is');
 });
 
-test('a new record starts the music at 0.4; a saved record keeps its own level, and one without a valid level keeps 0.5',()=>{
- assert.equal(freshExpedition().musicVolume,.4);
+test('a new record starts the music at 0.85; a saved record keeps its own level, and one without a valid level gets 0.85',()=>{
+ assert.equal(freshExpedition().musicVolume,.85);
  const s=freshExpedition();s.musicVolume=.5;assert.equal(restoreExpedition(JSON.stringify(s)).musicVolume,.5);
- delete s.musicVolume;assert.equal(restoreExpedition(JSON.stringify(s)).musicVolume,.5);
+ delete s.musicVolume;assert.equal(restoreExpedition(JSON.stringify(s)).musicVolume,.85);
 });

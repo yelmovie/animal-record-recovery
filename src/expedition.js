@@ -177,7 +177,7 @@ export const designTrials=d=>(d?.trials||[]).filter(t=>t.problem===d.problem);
 export const revisions=d=>designTrials(d).filter(t=>!t.passed).length;
 const blankCase=()=>({opened:[],grounds:[],candidate:'',excluded:{},habitat:'',reason:''});
 const blankDesign=()=>({problem:'',feature:'',structure:'',spot:'',name:'',strokes:[],trials:[],explanation:'',experiment:normalizeExperiment()});
-export function freshExpedition(){return {version:VERSION,mapVillains:normalizeMapVillains(null),mapEncounters:{},inquiry:normalizeInquiry(),soundEnabled:true,soundVolume:.8,voiceOn:true,musicOn:true,musicVolume:.4,adminUnlocked:false,showAutoRun:false,introSeen:false,stage:1,step:{},activities:[],completed:[],observed:[],firstTries:{},finishedOn:'',observeTries:{},ahaPicks:{},activeAnimal:'frog',compares:[{},{},{},{}],sorts:[{},{}],criteria:['',''],discovered:[],links:{frog:{},crab:{}},cases:[blankCase(),blankCase(),blankCase()],designs:[blankDesign(),blankDesign()],studio:null,studioRecord:null,designDrafts:[{},{}],designArchive:[{},{}],records:{cases:[null,null,null],designs:[null,null]},toolUses:[],mapPosition:'entrance',legacy:null,relay:freshRelay()};}
+export function freshExpedition(){return {version:VERSION,mapVillains:normalizeMapVillains(null),mapEncounters:{},inquiry:normalizeInquiry(),soundEnabled:true,soundVolume:.8,voiceOn:true,musicOn:true,musicVolume:.85,adminUnlocked:false,showAutoRun:false,introSeen:false,stage:1,step:{},activities:[],completed:[],observed:[],firstTries:{},finishedOn:'',observeTries:{},ahaPicks:{},activeAnimal:'frog',compares:[{},{},{},{}],sorts:[{},{}],criteria:['',''],discovered:[],links:{frog:{},crab:{}},cases:[blankCase(),blankCase(),blankCase()],designs:[blankDesign(),blankDesign()],studio:null,studioRecord:null,designDrafts:[{},{}],designArchive:[{},{}],records:{cases:[null,null,null],designs:[null,null]},toolUses:[],mapPosition:'entrance',legacy:null,relay:freshRelay()};}
 const uniqueStrings=(v,allowed)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&allowed.includes(x)))]:[];
 const record=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const safeChoice=(v,allowed,fallback='')=>typeof v==='string'&&allowed.includes(v)?v:fallback;
@@ -225,9 +225,9 @@ export function restoreExpedition(raw,{strict=false}={}){
     out.musicOn=typeof input.musicOn==='boolean'?input.musicOn:out.soundEnabled;
     // Voices followed the effects switch until the 2026-11-20 split, so an older save keeps them in step with it.
     out.voiceOn=typeof input.voiceOn==='boolean'?input.voiceOn:out.soundEnabled;
-    // New records start at 0.4, which puts the theme near the shared music-to-voice level (2026-11-19 sound pass); a saved record
-    // keeps its own value, and one without a valid value keeps the 0.5 it has always had.
-    out.musicVolume=Number.isFinite(input.musicVolume)&&input.musicVolume>=0&&input.musicVolume<=1?input.musicVolume:.5;
+    // New records, and records without a valid value, start at 0.85: the music sits 6 LU under a voice (2026-12-05 mix
+    // standard, src/audio.js). A saved size stays as the learner left it.
+    out.musicVolume=Number.isFinite(input.musicVolume)&&input.musicVolume>=0&&input.musicVolume<=1?input.musicVolume:.85;
     if(Number.isFinite(input.soundVolume)&&input.soundVolume>=0&&input.soundVolume<=1)out.soundVolume=input.soundVolume;
     out.stage=Number.isInteger(input.stage)&&input.stage>=1&&input.stage<=5?input.stage:1;
     out.step=Object.fromEntries(Object.entries({...record(input.step),...stageThree}).filter(([k,v])=>/^[1-5]$/.test(k)&&Number.isInteger(v)&&v>=0&&v<STAGES[Number(k)-1].tasks.length));

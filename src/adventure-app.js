@@ -18,7 +18,7 @@ import {header,page,questPanel,mapTip,settingsContent,notebookContent,toolConten
 import {mountNpcVoice,npcDialogue} from './npc-dialogue.js';
 import {installPopupVoice,stopLine} from './popup-voice.js';
 import {createNavigation} from './navigation.js';
-import {playSound,silence,playMusic,stopMusic,duckMusic,setMusicVolume,setSoundVolume,encounterSound,preloadSounds,ENCOUNTER_SOUNDS,REWARD_SOUNDS,STAGE_OPEN_SOUNDS,musicDucked} from './audio.js';
+import {playSound,silence,playMusic,stopMusic,duckMusic,setMusicVolume,setMusicCalm,setSoundVolume,encounterSound,preloadSounds,ENCOUNTER_SOUNDS,REWARD_SOUNDS,STAGE_OPEN_SOUNDS,musicDucked} from './audio.js';
 import {bindRewardSound,rewardSlotsHtml,awardRewardCard,newRewardCards,rewardCardDue} from './village-rewards.js';
 import {enableDrag,dropData} from './drag.js';
 import {can3d,mount3d,disable3d,warm3d} from './view3d.js';
@@ -163,7 +163,7 @@ let mapFinale=false,finaleSongAt=0;
 const clock=()=>globalThis.performance?.now?.()??Date.now();
 // With the voice switch off the story films play muted (their lines are mixed into the film sound), so the music
 // keeps playing through them: the village theme under the intro, the finale song under the outro (the songs each film carries).
-function syncMusic(){const film=(screen==='intro'||screen==='outro')&&s.voiceOn!==false;setSoundVolume(s.soundVolume??.8);setMusicVolume(s.musicVolume);playMusic(s.musicOn===false||film||conceptPlayer?null:mapFinale&&clock()>=finaleSongAt||screen==='ending'||screen==='outro'?'finale':'village');}
+function syncMusic(){const film=(screen==='intro'||screen==='outro')&&s.voiceOn!==false;setSoundVolume(s.soundVolume??.8);setMusicVolume(s.musicVolume);setMusicCalm(screen==='mission'||screen==='commission');playMusic(s.musicOn===false||film||conceptPlayer?null:mapFinale&&clock()>=finaleSongAt||screen==='ending'||screen==='outro'?'finale':'village');}
 // Turning sound off also stops a line that is being read (popup, resident, broadcast); each one releases its own music duck.
 // Voices (popup lines, residents, broadcast, concept captions) have their own switch and play at the level they always had
 // with the default effects volume, so the effects slider no longer moves them.
