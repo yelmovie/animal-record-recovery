@@ -81,6 +81,13 @@ test('achievement card slots sit just before the map sound switch and only on th
  assert.match(a.app.innerHTML,/<nav class="hud-right"[^>]*><button data-reward-album data-owned="stamp"><\/button><button[^>]*data-action="map-sound"/);
  a.run("go('home')");assert.doesNotMatch(a.app.innerHTML,/data-reward-album/);
 });
+test('the left corner shows home, back and map in that order, with no map button on the map or the start screen',()=>{
+ const a=appHarness(),left=/<nav class="hud-left"[^>]*><button[^>]*data-action="home"[^>]*>.*?<\/button><button[^>]*data-action="nav-back"[^>]*>.*?<\/button><button[^>]*data-action="map"[^>]*aria-label="마을 지도로 가기"/;
+ a.run("s.introSeen=true;save();go('map')");assert.match(a.app.innerHTML,/class="hud-left"/);assert.doesNotMatch(a.app.innerHTML,/hud-btn[^>]*data-action="map"|data-action="map"[^>]*hud-btn/);
+ a.run('enter(1)');assert.equal(a.run('screen'),'mission');assert.match(a.app.innerHTML,left);
+ a.run("act('map',{dataset:{}})");assert.equal(a.run('screen'),'map');
+ a.run("go('home')");assert.doesNotMatch(a.app.innerHTML,/class="hud-left"/);
+});
 test('the village overview unlocks only after all five places are restored, including resident requests',()=>{
  const a=appHarness();a.run('s.adminUnlocked=true;go("map");act("map-overview",{dataset:{}})');
  assert.equal(a.run('mapOverview'),false);assert.doesNotMatch(a.app.innerHTML,/map-complete-banner|data-action="map-overview"/);

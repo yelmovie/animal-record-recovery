@@ -3,9 +3,9 @@
    the page's own back/next buttons float in the bottom corners, and the activity takes the whole page. */
 /* Design tokens for the iscream frame (prefixed --ui- because --ink/--paper/--green already mean other colours in adventure.css). */
 #app,dialog{--ui-frame:#4a3a22;--ui-paper:#fff9e9;--ui-paper-strong:#fffdf5;--ui-ink:#2f3a2a;--ui-accent:#f6d36e;--ui-wood:#3b2a1a;--ui-bubble:#fff7df;--ui-line:#c9b98a;--ui-brass:#b59342;--ui-green:#365c43;--ui-ok:#4f7a45;--ui-edge:#22372a;--ui-brown:#5b4a2a;--ui-muted:#66583a}
-#app{--hud-left:132px;--hud-right:132px;--hud-top:76px}
-@media(max-height:620px),(max-width:820px){#app{--hud-left:116px;--hud-right:116px;--hud-top:64px}}
-@media(min-width:1500px) and (min-height:850px){#app{--hud-left:152px;--hud-right:152px;--hud-top:88px}}
+#app{--hud-left:192px;--hud-right:132px;--hud-top:76px}
+@media(max-height:620px),(max-width:820px){#app{--hud-left:170px;--hud-right:116px;--hud-top:64px}}
+@media(min-width:1500px) and (min-height:850px){#app{--hud-left:220px;--hud-right:152px;--hud-top:88px}}
 
 /* Activity pages: no top row. The activity art fills the screen; the title chip floats next to home/back,
    the "?" help sits with the corner icons, and Mori speaks only as a feedback bubble. */
