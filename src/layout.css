@@ -1485,6 +1485,9 @@ img[src$="/ant.webp"]{--animal-colour:grayscale(.96) brightness(.63);filter:var(
 #app #main.mission-page .mission-steps{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:3940;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 660px);margin:0;padding:8px 18px;border:2px solid var(--ui-frame);border-radius:999px;background:#fff9e9f0;color:var(--ui-ink);font-size:18px!important;line-height:1.2;white-space:nowrap;box-shadow:0 3px 0 #4a3a2299;pointer-events:none}
 #app #main.mission-page .mission-steps>span{overflow:hidden;text-overflow:ellipsis}
 #app #main.mission-page .mission-steps>b{flex:none;font-size:inherit;color:var(--ui-brown)}
+/* 2026-12-11: on portrait tablets the title and its tool button (pushed right by the third top-left button) reach the screen centre,
+   so the progress pill starts after them instead of at the centre. 280px = the longest title (동물 찾기 안내소) + gap + tool button. */
+@media (min-width:601px) and (max-width:1100px) and (orientation:portrait){#app #main.mission-page .mission-steps{left:calc(var(--hud-left) + 280px);transform:none}}
 #app #main.mission-page .mission-footer>.mission-now{flex:1 1 0;min-width:0;align-self:center;max-width:820px;margin:0 auto 0 84px;padding:10px 18px;border:2px solid var(--ui-frame);border-radius:14px;background:#fff9e9f2;color:var(--ui-ink);font-size:20px!important;line-height:1.35;text-align:center;word-break:keep-all}
 #app #main#main.mission-page .guide-buddy.auto>p{left:8px;bottom:calc(100% + 10px);padding:12px 16px;font-size:20px!important;max-width:min(560px,calc(100vw - 180px))!important}
 #app #main#main.mission-page .guide-buddy.auto>p::after{left:24px;top:100%;bottom:auto;width:16px;height:10px;clip-path:polygon(0 0,100% 0,0 100%)}
