@@ -28,7 +28,7 @@ AI로만 만든 결과물은 저작권 보호가 제한될 수 있다. 상업 �
 - `generated/*.png`: 2026-10-14 OpenAI 이미지 생성 도구로 이 프로젝트를 위해 생성한 기본 이미지 11종. 정확한 원생물 표본 대신 쓰는 자료가 아니다.
 - WebP: 위 원본을 sharp로 변환. 별도의 외부 스톡 다운로드 없음.
 - 지도·아이콘·연못 물 모양: 프로젝트 Canvas/SVG 코드로 제작.
-- 글꼴: 나눔스퀘어 네오(NAVER), SIL OFL 1.1. 원본 출처와 해시는 `fonts/NanumSquareNeo-SOURCE.json`에 있다. `fonts/landing-regular.woff2`, `fonts/landing-bold.woff2`는 같은 글꼴에서 첫 화면에 쓰는 글자를 추린 서브셋이며, 수정본 내부 이름은 Animal Record Landing이다.
+- 글꼴: 나눔스퀘어 네오(NAVER), SIL OFL 1.1. 원본 출처와 해시는 `fonts/NanumSquareNeo-SOURCE.json`에 있다. `fonts/landing-regular.woff2`, `fonts/landing-bold.woff2`는 같은 글꼴에서 첫 화면에 쓰는 글자를 추린 서브셋이며, 수정본 내부 이름은 Animal Record Landing이다. 2026-12-17부터 첫 화면도 아래 `ui-*` 서브셋을 쓰므로 이 두 파일은 배포본에 넣지 않는다.
 - 2026-11-13 웹용 사본: 관찰 영상 8개는 기존 MP4를 960×540 H.264로 다시 압축했다. 재생 길이와 프레임 수는 그대로다. 공통 배경과 생태 돔 텍스처의 `-web.webp`도 기존 이미지에서 만들었다. 원본 파일은 보존한다.
 - `fonts/ui-regular.woff2`와 `fonts/ui-bold.woff2`는 같은 나눔스퀘어 네오에서 앱에 쓰는 글자를 추린 서브셋이다. 수정본 내부 이름은 Animal Record UI이고, 나머지 글자에는 전체 글꼴을 사용한다.
 
