@@ -1587,7 +1587,6 @@ dialog .request-finished-next{color:#2c5236;font-weight:700}
 /* 1장 첫 기준 (2026-12-22): pick a body part, tap O or X for each animal, give the reason in one line.
    Every control is a tap target of 56px (48px on short screens); nothing here needs a drag. */
 #app #main.mission-page .first-sort-note{margin:0 0 10px;font-size:clamp(18px,2.4vh,24px)!important;line-height:1.45;color:var(--ui-ink);word-break:keep-all}
-#app #main.mission-page .first-sort-help{margin:8px 0 0;font-size:18px!important;line-height:1.4;color:var(--ui-muted)}
 #app .first-sort-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;min-width:0;padding:6px 8px 6px 14px;border:2px solid var(--ui-frame);border-radius:16px;background:#fff}
 #app #main .first-sort-row>b{font-size:clamp(19px,2.6vh,28px)!important;word-break:keep-all}
 #app #main .forest-compare-question h2>label{font:inherit!important;color:inherit}
@@ -1624,7 +1623,7 @@ dialog .request-finished-next{color:#2c5236;font-weight:700}
  #app #main.stage-4 .flashlight-field{overflow:hidden}
  #app #main.stage-4 .flashlight-heading{padding-bottom:4px}
  #app #main.stage-4 .flashlight-heading h2{margin:0;font-size:24px!important}
- #app #main#main.stage-4 .flashlight-heading>:is(span,p),#app #main#main.stage-4 .flashlight-tip{display:none}
+ #app #main#main.stage-4 .flashlight-heading>:is(span,p){display:none}
  #app #main.stage-4 .flashlight-field .flashlight-surface{min-height:0}
  #app #main.stage-4 .flashlight-next{margin-top:4px;font-size:18px!important;line-height:1.3!important}
  #app #main.stage-4 .flashlight-mystery>span{width:64px;height:64px;font-size:40px}

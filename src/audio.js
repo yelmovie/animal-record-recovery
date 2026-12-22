@@ -44,6 +44,16 @@ export function setSoundVolume(value){
   sfxVolume=Math.min(1,Math.max(0,value));
   if(sfxVolume===0)silence();
 }
+// Sounds that overlap add up: earshot 2026-12-22 measured the third map strike over the music at -0.3 dBTP, and with both
+// sliders at 100% it clips. Everything leaves through one soft ceiling: unchanged below -2 dBFS, bent to a -1 dBFS top
+// above it. Single cues and voices all peak under -2 at the default sliders, so they sound exactly as before.
+const KNEE=.794,TOP=.891;
+export const ceilingCurve=(n=4097)=>Float32Array.from({length:n},(_,i)=>{const x=i/(n-1)*2-1,a=Math.abs(x);return a<=KNEE?x:Math.sign(x)*(KNEE+(TOP-KNEE)*(1-(1-(a-KNEE)/(1-KNEE))**((1-KNEE)/(TOP-KNEE))));});
+let ceiling=null;
+function out(){
+  if(!ceiling){try{ceiling=context.createWaveShaper();ceiling.curve=ceilingCurve();ceiling.connect(context.destination);}catch{ceiling=context.destination;}}
+  return ceiling;
+}
 function load(name){
   if(!Object.hasOwn(FILES,name)||buffers[name]||loading[name])return;
   loading[name]=fetch(new URL(`../assets/sfx/${name}.mp3`,import.meta.url)).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(data=>context.decodeAudioData(data)).then(buffer=>{buffers[name]=buffer;}).catch(()=>{ /* Keep the synth fallback; do not repeatedly fetch a failed sound. */ });
@@ -68,7 +78,7 @@ export function playSound(enabled,kind='tap'){
       if(stepNode){const {source,gain}=stepNode,at=context.currentTime;try{gain.gain.setTargetAtTime(0,at,.012);source.stop(at+.06);}catch{ /* Already ended. */ }}
       stepNode=null;if(!buffers.step)return;
       const source=context.createBufferSource(),gain=context.createGain(),lane=[];
-      source.buffer=buffers.step;gain.gain.value=FILES.step*sfxVolume;source.connect(gain);gain.connect(context.destination);track(source,gain,lane);
+      source.buffer=buffers.step;gain.gain.value=FILES.step*sfxVolume;source.connect(gain);gain.connect(out());track(source,gain,lane);
       stepNode={source,gain};source.addEventListener?.('ended',()=>{if(stepNode?.source===source)stepNode=null;});source.start();return;
     }
     // Tapping the same thing again replaces its sound (a quick 60ms fade) instead of piling copies on top of each other.
@@ -77,14 +87,14 @@ export function playSound(enabled,kind='tap'){
     const group=[];plays.push(group);latest[name]=group;
     if(buffers[name]){
       const source=context.createBufferSource(),gain=context.createGain();
-      source.buffer=buffers[name];gain.gain.value=FILES[name]*sfxVolume;source.connect(gain);gain.connect(context.destination);track(source,gain,group);source.start();return;
+      source.buffer=buffers[name];gain.gain.value=FILES[name]*sfxVolume;source.connect(gain);gain.connect(out());track(source,gain,group);source.start();return;
     }
     const [notes,gap=.09,wave='sine',hold=.09,peak=.05]=SYNTH[name],start=context.currentTime;
     notes.forEach((hz,i)=>{
       const oscillator=context.createOscillator(),gain=context.createGain(),at=start+i*gap,len=i===notes.length-1?hold:.09;
       oscillator.type=wave;oscillator.frequency.value=hz;
       gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(peak*sfxVolume+.0001,at+.006);gain.gain.exponentialRampToValueAtTime(.001,at+len);
-      oscillator.connect(gain);gain.connect(context.destination);track(oscillator,gain,group);
+      oscillator.connect(gain);gain.connect(out());track(oscillator,gain,group);
       oscillator.start(at);oscillator.stop(at+len+.01);
     });
   }catch{ /* Audio unavailability must not block learning. */ }
@@ -108,7 +118,7 @@ export function mediaGain(el,tap){
       const node=context.createMediaElementSource(el),mid=tap?.(context);
       gain=context.createGain();
       if(mid){node.connect(mid);mid.connect(gain);}else node.connect(gain);
-      gain.connect(context.destination);el.volume=1;
+      gain.connect(out());el.volume=1;
     }
   }catch{gain=null;}
   media.set(el,gain);return gain;

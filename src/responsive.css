@@ -79,7 +79,6 @@
 #app #main.stage-4 .journey-evidence-summary .journey-evidence-text:empty { display: none; }
 #app #main.stage-4 .journey-movement h3 { margin-top: 10px; }
 #app #main.stage-4 .journey-movement p { margin-block: 6px; }
-#app #main.stage-4 .journey-check-note { margin-block: 10px 0; }
 #app #main.stage-4 .journey-evidence-photo figcaption { display: none; }
 
 /* A broadcast photo follows the available height instead of setting the whole page height. */
@@ -303,7 +302,6 @@
   #app #main.stage-4 .flashlight-ground-count { margin-top: 4px; }
   #app #main.stage-4 .journey-evidence-summary { margin-top: 4px; }
   #app #main.stage-4 .journey-movement h3 { margin-top: 6px; }
-  #app #main.stage-4 .journey-check-note { margin-top: 4px; }
   #app #main.stage-4 .journey-evidence-summary .journey-evidence-photo .biome-photo { height: 76px; }
   #app #main.stage-4 .journey-evidence-photo figcaption { display: none; }
   #app #main.stage-4 .journey-movement .choice { margin-top: 6px; min-height: 48px; }
@@ -340,7 +338,6 @@
   #app #main.stage-4 .grounds-pick h3 { margin-block: 4px; }
   #app #main.stage-4 .journey-evidence-summary .journey-evidence-photo .biome-photo { height: 76px; }
   #app #main.stage-4 .journey-movement .choice { min-height: 48px; margin-top: 6px; }
-  #app #main.stage-4 .journey-check-note { margin-top: 4px; }
 }
 
 /* Reading hierarchy and content-sized work cards across all activities. */

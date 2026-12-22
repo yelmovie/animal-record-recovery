@@ -91,6 +91,7 @@ test('the comparison panel walks through the three steps with tap-only controls'
  assert.equal((html.match(/data-action="first-sort"/g)||[]).length,4);
  placeFirstSort(s,'frog','no');placeFirstSort(s,'crab','yes');html=activityView(s,view(s));
  assert.match(html,/<label for="first-reason">이렇게 나눈 이유를 한 줄로 써 줘<\/label>/);
+ assert.doesNotMatch(html,/first-sort-help|aria-describedby/,'the placeholder and the two buttons already say how to answer');
  assert.match(html,new RegExp(`<input id="first-reason" class="" type="text" maxlength="${FIRST_REASON_MAX}"`));
  assert.match(activityView(s,view(s,{feedback:{text:'x',good:false,wrong:['first:reason']}})),/<input id="first-reason" class="retry"/,'an empty reason points at the field itself');
  assert.match(html,/data-action="first-reason-fill"/);assert.match(html,/data-action="first-reason-done"/);assert.match(html,/data-action="first-criterion-reset"/,'the learner can still change the criterion');

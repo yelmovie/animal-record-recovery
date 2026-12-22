@@ -105,3 +105,26 @@ test('iPad Safari ignores el.volume: a same-origin element is wired once to a Ga
     assert.equal(wired.length,2);
   }finally{delete globalThis.window;delete globalThis.location;}
 });
+
+test('overlapping sounds leave through one soft ceiling: unchanged below -2 dBFS, never above -1 dBFS', async () => {
+  const links=[];
+  class FakeContext{
+    constructor(){this.state='running';this.destination={name:'speakers'};}
+    createMediaElementSource(){return {connect(){}};}
+    createGain(){return {gain:{value:1},connect(to){links.push(to);}};}
+    createWaveShaper(){const node={name:'ceiling',connect(to){links.push(['ceiling',to]);}};return node;}
+  }
+  globalThis.window={AudioContext:FakeContext};globalThis.location={href:'https://app.test/',origin:'https://app.test'};
+  try{
+    const {ceilingCurve,setMediaVolume}=await import('../src/audio.js?ceiling');
+    const curve=ceilingCurve(2001),at=x=>curve[Math.round((x+1)/2*2000)];
+    for(const x of [0,.1,.5,.79,-.5,-.79])assert.ok(Math.abs(at(x)-x)<1e-6,`${x} passes unchanged`);
+    assert.ok(Math.abs(at(1)-.891)<1e-6&&Math.abs(at(-1)+.891)<1e-6,'full scale lands on -1 dBFS');
+    for(let i=1;i<curve.length;i++)assert.ok(curve[i]>=curve[i-1]&&Math.abs(curve[i])<=.891+1e-6,'the curve only rises and stays under the top');
+    assert.ok(at(.8)-at(.79)>.009,'no step at the knee');
+    setMediaVolume({src:'https://app.test/a.mp3',volume:1},.8);setMediaVolume({src:'https://app.test/b.mp3',volume:1},.8);
+    assert.equal(links.filter(l=>l?.name==='ceiling').length,2,'each voice reaches the speakers through the ceiling');
+    assert.equal(links.filter(l=>Array.isArray(l)).length,1,'one ceiling is wired to the speakers once');
+    assert.equal(links.filter(l=>l?.name==='speakers').length,0,'nothing skips it');
+  }finally{delete globalThis.window;delete globalThis.location;}
+});
