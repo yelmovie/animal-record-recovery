@@ -77,6 +77,38 @@ export const OBSERVE_PAIRS=[['frog','crab'],['duck','rabbit'],['bat','sparrow'],
 // One required observation per animal. Other parts remain available for free exploration.
 export const OBSERVE_REQUIRED={frog:'frog-skin',crab:'crab-shell',duck:'duck-wing',rabbit:'rabbit-fur',bat:'bat-wing',sparrow:'sparrow-wing',spider:'spider-leg',ant:'ant-leg'};
 export const nextObservation=(s,round)=>OBSERVE_PAIRS[round].find(id=>!s.observed.includes(OBSERVE_REQUIRED[id]));
+// First criterion (2026-12-22): right after the first comparison the learner picks one body part, sorts the same two
+// animals by it and writes the reason in one line. It is a record kept beside the comparison, not a counted task, so
+// saves from before keep every finished activity. 부리 puts both animals in X: a criterion has to split them.
+export const FIRST_SORT={
+ feet:{word:'발',question:'발가락 사이에 물갈퀴가 있나요?',yes:['frog'],clues:{frog:'발가락 사이에 물갈퀴가 있어',crab:'물갈퀴 없이 집게다리와 걷는 다리가 있어'},because:'개구리 발에는 물갈퀴가 있고 게는 없어서'},
+ bill:{word:'부리',question:'부리가 있나요?',yes:[],clues:{frog:'부리가 없어',crab:'부리가 없어'},because:''},
+ cover:{word:'몸 덮개',question:'단단한 껍데기로 덮여 있나요?',yes:['crab'],clues:{frog:'털이나 껍데기 없이 맨살이 드러나 있어',crab:'단단한 껍데기가 몸을 감싸'},because:'게는 단단한 껍데기가 있고 개구리는 없어서'},
+};
+export const FIRST_SORT_ANIMALS=OBSERVE_PAIRS[0],FIRST_REASON_MAX=40;
+const blankFirstSort=()=>({criterion:'',answers:{},reason:'',done:false});
+const firstTruth=(key,id)=>FIRST_SORT[key].yes.includes(id)?'yes':'no';
+// One line: no line breaks or control characters, at most FIRST_REASON_MAX letters.
+export const firstReason=text=>typeof text==='string'?text.replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,FIRST_REASON_MAX):'';
+export const firstSortSplits=key=>{const n=FIRST_SORT[key]?.yes.length??0;return n>0&&n<FIRST_SORT_ANIMALS.length;};
+export const firstSortPlaced=s=>{const f=s.firstSort,key=f?.criterion;return Object.hasOwn(FIRST_SORT,key||'')&&FIRST_SORT_ANIMALS.every(id=>f.answers[id]===firstTruth(key,id));};
+export const firstSortDone=s=>s.firstSort?.done===true;
+// The step the learner is on: 'criterion' → 'sort' → 'split' (the chosen part does not separate the two) or 'reason' → 'done'.
+export const firstSortStep=s=>firstSortDone(s)?'done':!FIRST_SORT[s.firstSort?.criterion]?'criterion':!firstSortPlaced(s)?'sort':firstSortSplits(s.firstSort.criterion)?'reason':'split';
+export function chooseFirstCriterion(s,key){if(!Object.hasOwn(FIRST_SORT,key)||firstSortDone(s))return false;const f=s.firstSort??=blankFirstSort();if(f.criterion!==key)Object.assign(f,{criterion:key,answers:{},reason:''});return true;}
+// A pick is kept only when it matches what the body shows, so the saved groups are always the observed ones.
+export function placeFirstSort(s,id,value){const f=s.firstSort;if(firstSortDone(s)||!FIRST_SORT[f?.criterion]||!FIRST_SORT_ANIMALS.includes(id)||!['yes','no'].includes(value))return null;const right=firstTruth(f.criterion,id)===value;if(right)f.answers[id]=value;return right?'right':'wrong';}
+export function claimFirstSort(s){const f=s.firstSort;if(!f||firstSortStep(s)!=='reason'||firstReason(f.reason).length<2)return false;f.reason=firstReason(f.reason);f.done=true;return true;}
+export function normalizeFirstSort(raw){
+ const out=blankFirstSort();if(!raw||typeof raw!=='object'||Array.isArray(raw)||!Object.hasOwn(FIRST_SORT,raw.criterion))return out;
+ out.criterion=raw.criterion;
+ for(const id of FIRST_SORT_ANIMALS)if(raw.answers?.[id]===firstTruth(out.criterion,id))out.answers[id]=raw.answers[id];
+ // A draft keeps what was typed (spaces included); a finished record is stored trimmed.
+ out.reason=typeof raw.reason==='string'?raw.reason.replace(/[\u0000-\u001f\u007f]+/g,' ').slice(0,FIRST_REASON_MAX):'';
+ out.done=raw.done===true&&firstSortSplits(out.criterion)&&FIRST_SORT_ANIMALS.every(id=>out.answers[id])&&firstReason(out.reason).length>=2;
+ if(out.done)out.reason=firstReason(out.reason);
+ return out;
+}
 export const forestAnswerCount=s=>Object.values(OBSERVE_REQUIRED).filter(id=>s.observed.includes(id)).length+COMPARES.reduce((total,questions,round)=>total+questions.filter(q=>s.compares[round][q.key]===`${q.key}-${q.answer}`).length,0);
 // The third item of a wrong option is the observed fact that disproves it.
 // Round 2 keeps keys fur/cover for saved records; the labels use wings/bill, which children tell apart more easily than feathers vs fur.
@@ -177,7 +209,7 @@ export const designTrials=d=>(d?.trials||[]).filter(t=>t.problem===d.problem);
 export const revisions=d=>designTrials(d).filter(t=>!t.passed).length;
 const blankCase=()=>({opened:[],grounds:[],candidate:'',excluded:{},habitat:'',reason:''});
 const blankDesign=()=>({problem:'',feature:'',structure:'',spot:'',name:'',strokes:[],trials:[],explanation:'',experiment:normalizeExperiment()});
-export function freshExpedition(){return {version:VERSION,mapVillains:normalizeMapVillains(null),mapEncounters:{},inquiry:normalizeInquiry(),soundEnabled:true,soundVolume:.8,voiceOn:true,musicOn:true,musicVolume:.85,musicMix:1,adminUnlocked:false,showAutoRun:false,introSeen:false,stage:1,step:{},activities:[],completed:[],observed:[],firstTries:{},finishedOn:'',observeTries:{},ahaPicks:{},activeAnimal:'frog',compares:[{},{},{},{}],sorts:[{},{}],criteria:['',''],discovered:[],links:{frog:{},crab:{}},cases:[blankCase(),blankCase(),blankCase()],designs:[blankDesign(),blankDesign()],studio:null,studioRecord:null,designDrafts:[{},{}],designArchive:[{},{}],records:{cases:[null,null,null],designs:[null,null]},toolUses:[],mapPosition:'entrance',legacy:null,relay:freshRelay()};}
+export function freshExpedition(){return {version:VERSION,mapVillains:normalizeMapVillains(null),mapEncounters:{},inquiry:normalizeInquiry(),soundEnabled:true,soundVolume:.8,voiceOn:true,musicOn:true,musicVolume:.85,musicMix:1,adminUnlocked:false,showAutoRun:false,introSeen:false,stage:1,step:{},activities:[],completed:[],observed:[],firstTries:{},finishedOn:'',observeTries:{},ahaPicks:{},activeAnimal:'frog',compares:[{},{},{},{}],firstSort:blankFirstSort(),sorts:[{},{}],criteria:['',''],discovered:[],links:{frog:{},crab:{}},cases:[blankCase(),blankCase(),blankCase()],designs:[blankDesign(),blankDesign()],studio:null,studioRecord:null,designDrafts:[{},{}],designArchive:[{},{}],records:{cases:[null,null,null],designs:[null,null]},toolUses:[],mapPosition:'entrance',legacy:null,relay:freshRelay()};}
 const uniqueStrings=(v,allowed)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&allowed.includes(x)))]:[];
 const record=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const safeChoice=(v,allowed,fallback='')=>typeof v==='string'&&allowed.includes(v)?v:fallback;
@@ -245,6 +277,8 @@ export function restoreExpedition(raw,{strict=false}={}){
     out.ahaPicks=Object.fromEntries(Object.entries(record(input.ahaPicks)).filter(([id,v])=>Object.values(OBSERVATIONS).flat().some(o=>o.id===id&&o.ahaQ)&&[0,1].includes(v)));
     out.activeAnimal=safeChoice(input.activeAnimal,Object.keys(OBSERVATIONS),'frog');
     out.compares=COMPARES.map((_,i)=>normalizedChoices(input.compares?.[i],['common','difference'],compareCards(i).map(c=>c.ref)));
+    // Absent in saves from before 2026-12-22: stays empty and blocks nothing.
+    out.firstSort=normalizeFirstSort(input.firstSort);
     out.sorts=[0,1].map(i=>normalizedChoices(input.sorts?.[i],SORT_ANIMALS,['yes','no']));
     out.criteria=[safeChoice(input.criteria?.[0],['cute','wings']),safeChoice(input.criteria?.[1],[...OWN_CRITERIA,...OPINION_CRITERIA])];
     out.discovered=uniqueStrings(input.discovered,DISCOVERIES.map(d=>d.id));

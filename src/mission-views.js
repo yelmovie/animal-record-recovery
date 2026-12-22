@@ -2,7 +2,7 @@ import {shuffled} from './choice-order.js';
 import {flashlightCaseView} from './flashlight.js';
 import {anatomy,sourceView,motionView} from './inquiry-views.js';
 import {motionVideoURL} from './motion-video.js';
-import {SCAN_3D,ANIMALS,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,COMPARES,observeTry,SORT_ANIMALS,HABITATS,DOME_ZONES,DISCOVERIES,LINKS,linkAnimal,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,CRITERIA,OWN_CRITERIA,OPINION_CRITERIA,OBSERVABLE,CAUSES,researcherAnswers,disagreements,testDesign,discoveryCaption,domeCaption} from './expedition.js';
+import {SCAN_3D,ANIMALS,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,COMPARES,FIRST_SORT,FIRST_SORT_ANIMALS,FIRST_REASON_MAX,firstSortStep,firstSortDone,observeTry,SORT_ANIMALS,HABITATS,DOME_ZONES,DISCOVERIES,LINKS,linkAnimal,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,CRITERIA,OWN_CRITERIA,OPINION_CRITERIA,OBSERVABLE,CAUSES,researcherAnswers,disagreements,testDesign,discoveryCaption,domeCaption} from './expedition.js';
 import {art,animal,icon,sprite,btn,choice,esc,off,withParticle} from './presentation.js';
 import {assetURL,workshopSprite,swimArtwork} from './assets.js';
 import {studioView} from './studio-views.js';
@@ -33,6 +33,16 @@ const relookNote=o=>`<p class="relook-note">${icon('search')} ‘${o.label}’ �
 // First-try labels (A8 wording, 2026-11-21): the same two names on every screen.
 const TRY_LABEL={first:'<span class="first-try">★ 한 번에</span>',helped:'<span class="first-try helped">다시 보고 찾음</span>'};
 function observeOptions(o){return shuffled('observe:'+o.id,[['right',o.text],...o.wrong.map((w,i)=>['wrong-'+i,w])]);}
+// First criterion (2026-12-22): one small step at a time in the comparison panel. Pick a body part, tap O or X for each of
+// the two animals, then give the reason in one line. Every step is a tap; only the reason can be typed.
+function firstSortView(s,v){
+ const f=s.firstSort,c=FIRST_SORT[f.criterion],now=firstSortStep(s),names=ids=>ids.map(id=>ANIMALS[id].name).join(' · ')||'없음';
+ const chips=`<div class="forest-compare-options first-sort-keys">${Object.entries(FIRST_SORT).map(([key,x])=>choice(x.word,'first-criterion',key,now!=='split'&&f.criterion===key,now==='split'&&f.criterion===key?'disabled':'')).join('')}</div>`;
+ if(now==='criterion')return `<h2>이번엔 네가 기준을 정해 봐. 무엇을 보고 나눌까?</h2>${chips}`;
+ if(now==='split')return `<h2>${c.word}만으로는 나뉘지 않아. 다른 기준을 골라 봐</h2><p class="first-sort-note" role="status">‘${c.question}’ 두 동물 모두 X 칸이야. 두 무리로 나뉘는 기준이 필요해.</p>${chips}`;
+ if(now==='sort')return `<h2>${c.question}</h2><div class="forest-compare-options first-sort-rows">${FIRST_SORT_ANIMALS.map(id=>`<div class="first-sort-row ${miss(v,'first:'+id)}" role="group" aria-label="${ANIMALS[id].name}"><b>${ANIMALS[id].name}</b>${[['yes','O','그렇다'],['no','X','아니다']].map(([value,mark,word])=>btn(`<span class="sort-symbol">${mark}</span>`,'first-sort',`first-sort-pick ${f.answers[id]===value?'selected':''}`,`data-id="${id}" data-value="${value}" aria-pressed="${f.answers[id]===value}" aria-label="${ANIMALS[id].name}: ${word}" ${f.answers[id]?'disabled':''}`)).join('')}</div>`).join('')}${btn('기준 바꾸기','first-criterion-reset','quiet first-sort-back')}</div>`;
+ return `<h2><label for="first-reason">이렇게 나눈 이유를 한 줄로 써 줘</label></h2><p class="first-sort-note">내 기준 <b>${c.word}</b> · O ${names(FIRST_SORT_ANIMALS.filter(id=>f.answers[id]==='yes'))} · X ${names(FIRST_SORT_ANIMALS.filter(id=>f.answers[id]==='no'))}</p><div class="first-sort-reason"><input id="first-reason" class="${miss(v,'first:reason')}" type="text" maxlength="${FIRST_REASON_MAX}" value="${esc(f.reason)}" placeholder="이유를 한 줄로" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="first-reason-help">${btn('관찰 기록으로 쓰기','first-reason-fill','quiet')}${btn(`기록하기 ${icon('arrow')}`,'first-reason-done','primary')}${btn('기준 바꾸기','first-criterion-reset','quiet first-sort-back')}</div><p id="first-reason-help" class="first-sort-help">직접 써도 되고, 버튼으로 관찰 기록을 넣은 뒤 고쳐도 돼.</p>`;
+}
 function observeView(s,v){
  const pair=OBSERVE_PAIRS[v.round];
  if(v.step%2===1){
@@ -40,13 +50,14 @@ function observeView(s,v){
    const question=questions.find(q=>q.key===v.feedback?.answeredCompare)||questions.find(q=>answers[q.key]!==`${q.key}-${q.answer}`);
    const done=questions.filter(q=>answers[q.key]===`${q.key}-${q.answer}`).length;
    const photos=pair.map(id=>`<figure>${animal(id)}<figcaption>${ANIMALS[id].name}</figcaption></figure>`).join('');
-   let content=`<h2>같은 점과 다른 점을 찾았어!</h2><ul class="forest-comparison-record">${questions.map(q=>`<li><b>${q.key==='common'?'같은 점':'다른 점'}</b> ${q.options.find(([value])=>value===q.answer)[1]}${TRY_LABEL[s.firstTries?.[`compare:${v.round}:${q.key}`]]?' '+TRY_LABEL[s.firstTries[`compare:${v.round}:${q.key}`]]:''}</li>`).join('')}</ul>`;
+   let content=`<h2>같은 점과 다른 점을 찾았어!</h2><ul class="forest-comparison-record">${questions.map(q=>`<li><b>${q.key==='common'?'같은 점':'다른 점'}</b> ${q.options.find(([value])=>value===q.answer)[1]}${TRY_LABEL[s.firstTries?.[`compare:${v.round}:${q.key}`]]?' '+TRY_LABEL[s.firstTries[`compare:${v.round}:${q.key}`]]:''}</li>`).join('')}${v.round===0&&firstSortDone(s)?`<li><b>내 기준</b> ${FIRST_SORT[s.firstSort.criterion].word} · ${esc(s.firstSort.reason)}</li>`:''}</ul>`;
+   const mine=!question&&v.round===0&&!firstSortDone(s);if(mine)content=firstSortView(s,v);
    if(question){
      const correct=answers[question.key]===`${question.key}-${question.answer}`;
      const options=shuffled(`compare:${v.round}:${question.key}`,question.options);
      content=`<h2>${question.title}</h2><div class="forest-compare-options">${options.map(([value,label])=>choice(label,'compare-answer',`${question.key}-${value}`,answers[question.key]===`${question.key}-${value}`,`data-key="${question.key}" ${correct?'disabled':''}`,answers[question.key]===`${question.key}-${value}`?miss(v,'compare:'+question.key):'')).join('')}</div>${correct?`<p class="observe-done" role="status">${icon('check')} ${{first:'한 번에 찾았어!',helped:'다시 비교해서 찾았어!'}[s.firstTries?.[`compare:${v.round}:${question.key}`]]||'찾았어!'} 다음으로 이어 갈게.</p>`:''}`;
    }
-   return `<div class="forest-compare"><div class="forest-compare-animals">${photos}</div><section class="forest-compare-question">${content}<p class="pair-status">${done}/2 비교 완료</p></section></div>`;
+   return `<div class="forest-compare"><div class="forest-compare-animals">${photos}</div><section class="forest-compare-question">${content}<p class="pair-status">${mine?'내 기준 정하기':`${done}/2 비교 완료`}</p></section></div>`;
  }
  const id=pair.includes(s.activeAnimal)?s.activeAnimal:pair[0],list=OBSERVATIONS[id];
  const o=list[v.focusIndex??list.findIndex(x=>x.id===OBSERVE_REQUIRED[id])];

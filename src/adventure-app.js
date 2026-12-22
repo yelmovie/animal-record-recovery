@@ -12,7 +12,7 @@ import {conceptView,createConceptPlayer} from './concept-video.js';
 import {replayItem,replayUnlocked,LAB_CONCEPT} from './concepts.js';
 import {normalizeExperiment,normalizeMotionPhoto,workshopDesignNext,frameAt,MOTIONS,MOTION_KEY_FRAME} from './inquiry.js';
 import {motionPhotoResult,motionGuide,motionDiagram,motionCaption,anatomy} from './inquiry-views.js';
-import {LINKS,linkAnimal,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries} from './expedition.js';
+import {LINKS,linkAnimal,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries,FIRST_SORT,FIRST_REASON_MAX,firstSortDone,firstSortStep,chooseFirstCriterion,placeFirstSort,claimFirstSort} from './expedition.js';
 import {art,mori,icon,btn,esc,withParticle,toolArt,workshopArrow} from './presentation.js';
 import {header,page,questPanel,mapTip,settingsContent,notebookContent,toolContent,commissionLetter,investigationNext,hasSound} from './shell-views.js';
 import {mountNpcVoice,npcDialogue} from './npc-dialogue.js';
@@ -452,6 +452,7 @@ function reviewOpen(id,index){
 }
 function advance(){
   if(screen!=='mission')return;
+  if(firstSortHolds()){render();return;}
   stopMotion();
   const result=claimTask(s,stage,step);if(!result.ok){const m=isStageOpen(s,stage)?taskMistake(s,stage,step):null;if(stage===4&&step%2===0&&m?.wrong?.some(k=>k.startsWith('case:')))panelPages.set(panelKey('.case-activity'),m.wrong.includes('case:candidate')?0:1);return say(m?.text||taskHint(stage,step),false,m?.wrong);}
   let film=null;
@@ -493,11 +494,16 @@ function clearActivityProgress(){
   if(activityTimer!==null)globalThis.clearTimeout?.(activityTimer);
   activityTimer=null;
 }
+// First criterion (2026-12-22): shown once both answers of the first comparison are right. A learner who has not finished 1-1
+// records it before the forest moves on; a save that already finished 1-1 is never held back.
+const firstSortBeat=()=>screen==='mission'&&stage===1&&step===1&&taskReady(s,1,1);
+const firstSortHolds=()=>firstSortBeat()&&!firstSortDone(s)&&!s.activities.includes('1-1');
 function continueForest(){
   if(screen!=='mission'||stage!==1||dialog.open)return;
   feedback=null;
   if(step%2===0&&nextObservation(s,round())){focusForestObservation();render();}
   else if(step%2===1&&COMPARES[round()].some(q=>s.compares[round()][q.key]!==`${q.key}-${q.answer}`))render();
+  else if(firstSortHolds())render();
   else advance();
   document.querySelector('#main')?.focus({preventScroll:true});
 }
@@ -810,6 +816,8 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'commission-predict':if(screen==='commission'&&['more','same','less'].includes(value)){campaignDraft(s,stage,commissionIndex).prediction=value;feedback=null;render();}break;
     case 'commission-trial':if(screen==='commission'){if(!runCommissionTrial(s,stage,commissionIndex))say('시험 전에 결과를 예상해 줘. 예상은 틀려도 괜찮아.');else{feedback={good:true,text:'시험 결과를 표에 적었어. 두 항목을 함께 비교해 줘.'};render();}}break;
     case 'gallery':go('gallery');break;
+    // Room 1 shows two displays on one screen; the learner's first-criterion card swaps in for them (no redraw, nothing saved).
+    case 'first-gallery':{const on=el.closest('.museum-exhibit').classList.toggle('first-view');el.setAttribute('aria-pressed',String(on));el.textContent=on?el.dataset.on:el.dataset.off;break;}
     case 'relay-pick':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='pick'&&relayAnimals(s).includes(id)){const check=relayCheck(RELAY_SECTIONS[relay.section].id,id);relay.note=check.text;relay.wrong=check.ok?'':id;if(check.ok){relay.animal=id;relay.phase='ready';}playSound(s.soundEnabled,check.ok?'correct':'wrong');render();document.querySelector('#announcer').textContent=check.text;}break;
     case 'relay-repick':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='ready'){relay.phase='pick';relay.animal='';relay.note='';render();}break;
     // Without 3D the picked animal crosses its place at once; with 3D the learner walks it there.
@@ -845,6 +853,36 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
       if(value!==`${key}-${question.answer}`){const n=(compareMisses[`${round()}:${key}`]=(compareMisses[`${round()}:${key}`]||0)+1);return say(n===1?(key==='common'?'한 번 더 생각해 보자. 이 설명이 두 동물 모두에게 정말 있었는지 관찰 기록에서 확인해 봐.':'한 번 더 생각해 보자. 한 동물에게만 있던 것이 무엇인지 관찰 기록에서 확인해 봐.'):(option[2]||'두 동물의 모습을 다시 살펴봐.'),false,['compare:'+key]);}
       playSound(s.soundEnabled,'correct');feedback={good:true,text:option[1],answeredCompare:key};render();
       scheduleActivityProgress(continueForest);break;
+    }
+    case 'first-criterion':{
+      if(!firstSortBeat()||!chooseFirstCriterion(s,value))return;
+      feedback=null;save();render();document.querySelector('#announcer').textContent=FIRST_SORT[value].question;break;
+    }
+    case 'first-criterion-reset':{
+      if(!firstSortBeat()||firstSortDone(s))return;
+      Object.assign(s.firstSort,{criterion:'',answers:{},reason:''});feedback=null;save();render();break;
+    }
+    case 'first-sort':{
+      if(!firstSortBeat())return;
+      const result=placeFirstSort(s,id,value);if(!result)return;
+      if(result==='wrong')return say(`${ANIMALS[id].name}의 ${withParticle(FIRST_SORT[s.firstSort.criterion].word,'을/를')} 사진에서 다시 살펴봐.`,false,['first:'+id]);
+      playSound(s.soundEnabled,'correct');save();
+      const now=firstSortStep(s);feedback=now==='reason'?{good:true,text:'같은 기준으로 두 무리로 나눴어! 이유를 한 줄로 남겨 줘.'}:null;render();
+      // A fast second tap lands where the field has just appeared: it cannot take focus for a moment, so the keyboard does not jump up.
+      const field=now==='reason'&&document.querySelector('#first-reason');if(field){field.disabled=true;globalThis.setTimeout?.(()=>{field.disabled=false;},450);}
+      break;
+    }
+    case 'first-reason-fill':{
+      if(!firstSortBeat()||firstSortStep(s)!=='reason')return;
+      s.firstSort.reason=FIRST_SORT[s.firstSort.criterion].because;save();
+      const field=document.querySelector('#first-reason');if(field)field.value=s.firstSort.reason;
+      document.querySelector('#announcer').textContent='관찰 기록을 넣었어. 고쳐 써도 돼.';break;
+    }
+    case 'first-reason-done':{
+      if(!firstSortBeat()||firstSortStep(s)!=='reason')return;
+      if(!claimFirstSort(s))return say('이유를 두 글자 넘게 한 줄로 써 줘. 버튼으로 관찰 기록을 넣어도 돼.',false,['first:reason']);
+      // Like a forest answer, the finished record shows for a moment before the next pair: a fast second tap meets no control.
+      playSound(s.soundEnabled,'correct');feedback={good:true,text:'내 기준과 이유를 기록했어!'};save();render();scheduleActivityProgress(continueForest);break;
     }
     case 'compare':{const c=s.compares[round()];for(const k of ['common','difference'])if(c[k]===value)delete c[k];if(['common','difference'].includes(key))c[key]=value;feedback=null;render();break;}
     case 'sort':{if(!SORT_ANIMALS.includes(id))break;if(value==='pool')delete s.sorts[round()][id];else s.sorts[round()][id]=value;feedback=null;render();
@@ -967,11 +1005,14 @@ const hideToast=()=>document.querySelector('#hint-toast')?.classList.remove('sho
 // While it waits for an answer, the learner's taps are that answer and do not stop it.
 document.addEventListener('pointerdown',e=>{if(autoRun&&!autoRun.waiting&&e.isTrusted&&!e.target.closest?.('[data-action="auto-run"]'))stopAuto();},true);
 document.addEventListener('click',e=>{const buddy=document.querySelector('.mission-page .guide-buddy,.commission-page .commission-feedback');if(!buddy)return;if(e.target.closest?.('.buddy-toggle')){buddy.classList.toggle('open');buddy.classList.remove('has-feedback','auto');}else if(!buddy.contains(e.target))buddy.classList.remove('open','auto');});
-document.addEventListener('click',e=>{const el=e.target.closest('[data-action]');if(!el||el.disabled)return;if(el.getAttribute('aria-disabled')==='true'){toast(el.dataset.why||'아직 누를 수 없어.',el);return;}if(CLICK_SOUND[el.dataset.action]!==null)playSound(s.soundEnabled,CLICK_SOUND[el.dataset.action]);act(el.dataset.action,el);});
+// First criterion: every tap redraws its panel, so a fast second tap would land on a control the learner never saw. One tap per 350ms.
+let firstTapAt=-1e9;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-action]');if(!el||el.disabled)return;if(el.getAttribute('aria-disabled')==='true'){toast(el.dataset.why||'아직 누를 수 없어.',el);return;}if(el.dataset.action.startsWith('first-')){if(e.timeStamp-firstTapAt<350)return;firstTapAt=e.timeStamp;}if(CLICK_SOUND[el.dataset.action]!==null)playSound(s.soundEnabled,CLICK_SOUND[el.dataset.action]);act(el.dataset.action,el);});
 document.addEventListener('input',e=>{
   if(e.target.id==='sound-volume'){s.soundVolume=Number(e.target.value)/100;e.target.nextElementSibling.textContent=e.target.value+'%';setSoundVolume(s.soundVolume);save();return;}
   if(e.target.id==='music-volume'){s.musicVolume=Number(e.target.value)/100;e.target.nextElementSibling.textContent=e.target.value+'%';setMusicVolume(s.musicVolume);syncMusic();save();return;}
   if(e.target.id==='motion-phase'){const next=Number(e.target.value);stopMotion(false);motionPhase=next;motionPlayer?.seek(next);paintMotion();return;}
+  if(e.target.id==='first-reason'){clearActivityProgress();if(firstSortBeat()&&firstSortStep(s)==='reason'){s.firstSort.reason=e.target.value.slice(0,FIRST_REASON_MAX);save();}return;}
   if(e.target.id==='invention-name'){clearActivityProgress();const d=s.designs[round()];d.name=e.target.value.slice(0,24);document.querySelector('#design-title').textContent=d.name||PROBLEMS[d.problem]?.product||'어떤 물건을 만들까?';save();syncWorkshopCue();}});
 document.addEventListener('change',e=>{
  if(e.target.id==='invention-name')queueMicrotask(progressWorkshopDesign);
@@ -980,6 +1021,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{
  if(e.isComposing||e.key!=='Enter')return;
  if(e.target.id==='invention-name'){e.preventDefault();e.target.blur();}
+ if(e.target.id==='first-reason'){e.preventDefault();e.target.blur();act('first-reason-done',e.target);}
 });
 document.addEventListener('focusout',e=>{
  if(e.target.id==='invention-name'&&screen==='mission'&&stage===5&&step===0&&taskReady(s,5,0))progressWorkshopDesign();

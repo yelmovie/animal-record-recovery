@@ -376,6 +376,12 @@ test('a fresh learner reaches the certificate with the actions the buttons send;
  for(const r of [0,1,2,3]){
   for(const id of model.OBSERVE_PAIRS[r]){act('observe',{id:model.OBSERVE_REQUIRED[id],value:'right'});a.run('continueForest()');}
   for(const q of model.COMPARES[r]){act('compare-answer',{key:q.key,value:`${q.key}-${q.answer}`});a.run('continueForest()');}
+  // First comparison only: the learner's own criterion, the same-criterion O/X and a one-line reason come before the next pair.
+  if(r===0){assert.equal(a.run('step'),1);assert.equal(activityCount(),1);assert.match(a.app.innerHTML,/data-action="first-criterion"/);
+   tapTwice(`act('first-criterion',{dataset:{value:'cover'}})`);tapTwice(`act('first-sort',{dataset:{id:'frog',value:'no'}})`);tapTwice(`act('first-sort',{dataset:{id:'crab',value:'yes'}})`);
+   tapTwice(`act('first-reason-done',{dataset:{}})`);assert.equal(a.run('step'),1,'an empty reason does not move on');
+   tapTwice(`act('first-reason-fill',{dataset:{}})`);tapTwice(`act('first-reason-done',{dataset:{}})`);assert.equal(a.run('step'),1,'the finished record shows before the next pair');assert.match(a.app.innerHTML,/<b>내 기준<\/b> 몸 덮개/);a.run('continueForest()');
+   assert.equal(a.run('step'),2);assert.equal(activityCount(),2);assert.deepEqual(JSON.parse(a.run('JSON.stringify(s.firstSort)')),{criterion:'cover',answers:{frog:'no',crab:'yes'},reason:model.FIRST_SORT.cover.because,done:true});}
  }
  assert.equal(activityCount(),8);assert.equal(a.dialog.open,true);assert.equal(a.run('screen'),'reward');
  act('commission-open',{id:'1'});finishRequest(1);
@@ -474,12 +480,41 @@ test('normal forest answers auto-advance to restoration in exactly sixteen respo
    a.run(`act('compare-answer',{dataset:{key:'${q.key}',value:'${q.key}-${q.answer}'}})`);
    answers++;a.flushTimers();
   }
+  if(round===0){assert.equal(a.run('step'),1,'the forest waits for the learner’s own criterion');
+   a.run(`act('first-criterion',{dataset:{value:'feet'}});act('first-sort',{dataset:{id:'frog',value:'yes'}});act('first-sort',{dataset:{id:'crab',value:'no'}});s.firstSort.reason='개구리만 물갈퀴가 있어서';act('first-reason-done',{dataset:{}})`);a.flushTimers();assert.equal(a.run('step'),2);}
  }
  assert.equal(answers,16);assert.equal(a.run('screen'),'reward');assert.equal(a.dialog.open,true);
- const saved=model.restoreExpedition(a.saved);assert.equal(saved.observed.length,8);assert.equal(saved.activities.length,8);
+ const saved=model.restoreExpedition(a.saved);assert.equal(saved.observed.length,8);assert.equal(saved.activities.length,8);assert.equal(saved.firstSort.done,true);assert.equal(model.forestAnswerCount(saved),16);
  assert.deepEqual(campaign.restoredPlaces(saved),[1]);assert.deepEqual(saved.campaign.records,{});
 });
 
+test('a save that finished the first comparison before the criterion record is never held back',()=>{
+ const old=campaignFixture();delete old.firstSort;
+ const a=appHarness({clock:true,storedRecord:JSON.stringify(old)});
+ a.run('enter(1);step=1;s.step[1]=1;render()');
+ assert.match(a.app.innerHTML,/data-action="first-criterion"/,'the criterion is offered on a revisit');
+ assert.match(a.app.innerHTML,/data-action="advance"/,'and the usual next button is still there');
+ a.run("act('advance',{dataset:{}})");assert.equal(a.run('step'),2);
+ const saved=model.restoreExpedition(a.saved);assert.deepEqual(saved.activities,old.activities);assert.deepEqual(saved.completed,old.completed);assert.equal(saved.firstSort.done,false);
+});
+test('typing the reason keeps the field in place and saves the draft',()=>{
+ const a=appHarness({clock:true});a.run('enter(1)');
+ for(const id of model.OBSERVE_PAIRS[0]){a.run(`act('observe',{dataset:{id:'${model.OBSERVE_REQUIRED[id]}',value:'right'}})`);a.flushTimers();}
+ for(const q of model.COMPARES[0]){a.run(`act('compare-answer',{dataset:{key:'${q.key}',value:'${q.key}-${q.answer}'}})`);a.flushTimers();}
+ a.run("act('first-criterion',{dataset:{value:'bill'}});act('first-sort',{dataset:{id:'frog',value:'yes'}})");
+ assert.deepEqual(JSON.parse(a.run('JSON.stringify(s.firstSort.answers)')),{},'a wrong O is not kept');
+ a.run("act('first-sort',{dataset:{id:'frog',value:'no'}});act('first-sort',{dataset:{id:'crab',value:'no'}})");
+ assert.match(a.app.innerHTML,/부리만으로는 나뉘지 않아/);
+ a.run("act('first-reason-done',{dataset:{}})");assert.equal(a.run('step'),1,'no reason is taken for a criterion that does not split');
+ a.run("act('first-criterion',{dataset:{value:'cover'}});act('first-sort',{dataset:{id:'frog',value:'no'}});act('first-sort',{dataset:{id:'crab',value:'yes'}})");
+ const before=a.app.innerHTML;assert.match(before,/id="first-reason"/);
+ a.inputControl({id:'first-reason',value:'게만 껍데기가 있어서'+'가'.repeat(60)});
+ assert.equal(a.run('s.firstSort.reason').length,model.FIRST_REASON_MAX);assert.equal(a.app.innerHTML,before,'typing never redraws the panel');
+ assert.equal(model.restoreExpedition(a.saved).firstSort.reason.length,model.FIRST_REASON_MAX,'the draft is saved as it is typed');
+ a.inputControl({id:'first-reason',value:'게만 껍데기가 있어서'});
+ a.run("act('first-reason-done',{dataset:{}});act('first-reason-done',{dataset:{}})");a.flushTimers();assert.equal(a.run('step'),2);
+ assert.deepEqual(model.restoreExpedition(a.saved).firstSort,{criterion:'cover',answers:{frog:'no',crab:'yes'},reason:'게만 껍데기가 있어서',done:true});
+});
 test('exploring another part or leaving the forest cancels a pending automatic transition',()=>{
  const a=appHarness({clock:true});a.run("enter(1);act('observe',{dataset:{id:'frog-skin',value:'right'}});act('inspect',{dataset:{value:'0'}})");
  a.flushTimers();assert.equal(a.run('s.activeAnimal'),'frog');assert.equal(a.run('focusIndex'),0);

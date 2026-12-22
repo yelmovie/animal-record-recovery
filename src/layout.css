@@ -1584,6 +1584,41 @@ dialog .request-finished-next{color:#2c5236;font-weight:700}
 @media (min-width:1600px) and (min-height:651px){
  #app #main.mission-page :is(.forest-compare-animals,.forest-compare-question){width:min(1440px,100%)}
 }
+/* 1장 첫 기준 (2026-12-22): pick a body part, tap O or X for each animal, give the reason in one line.
+   Every control is a tap target of 56px (48px on short screens); nothing here needs a drag. */
+#app #main.mission-page .first-sort-note{margin:0 0 10px;font-size:clamp(18px,2.4vh,24px)!important;line-height:1.45;color:var(--ui-ink);word-break:keep-all}
+#app #main.mission-page .first-sort-help{margin:8px 0 0;font-size:18px!important;line-height:1.4;color:var(--ui-muted)}
+#app .first-sort-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;min-width:0;padding:6px 8px 6px 14px;border:2px solid var(--ui-frame);border-radius:16px;background:#fff}
+#app #main .first-sort-row>b{font-size:clamp(19px,2.6vh,28px)!important;word-break:keep-all}
+#app #main .forest-compare-question h2>label{font:inherit!important;color:inherit}
+#app #main.mission-page .first-sort-rows{align-items:start}
+#app :is(.first-sort-row,.first-sort-reason)>.retry-note{grid-column:1/-1;margin:0}
+#app #main .first-sort-reason input.retry{border-color:#d9822b;background:#fff1df}
+#app .first-sort-row.retry{border-color:#d9822b;background:#fff1df;box-shadow:0 0 0 3px #f2b56b66}
+#app #main.mission-page .first-sort-pick{min-width:64px;min-height:56px;padding:0 14px;justify-content:center}
+#app #main .first-sort-pick .sort-symbol{font:400 clamp(28px,3.6vh,38px)/1 var(--font-display)!important;color:#3f7a3a}
+#app #main .first-sort-pick[data-value="no"] .sort-symbol{color:#b8442f}
+#app .first-sort-pick.selected{border-color:#2b5943;background:#dcebaa;box-shadow:none}
+#app .first-sort-pick[disabled]{opacity:.4}
+#app .first-sort-pick.selected[disabled]{opacity:1}
+#app .first-sort-back{min-height:56px;justify-content:center}
+#app .first-sort-reason{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
+#app #main .first-sort-reason input:disabled{opacity:1}
+#app #main .first-sort-reason input{width:100%;min-width:0;min-height:56px;padding:8px 14px;border:2px solid var(--ui-frame);border-radius:14px;background:#fff;color:var(--ui-ink);font:inherit;font-size:clamp(19px,2.6vh,26px)!important}
+#app #main .first-sort-reason input::placeholder{color:#858b82;opacity:1}
+#app #main .first-sort-reason input:focus-visible{outline:4px solid #e39a45;outline-offset:2px}
+#app .first-sort-reason .btn{min-height:56px;justify-content:center;white-space:nowrap}
+@media (max-height:650px){
+ #app #main.mission-page .first-sort-pick,#app .first-sort-back,#app .first-sort-reason .btn{min-height:48px}
+ #app #main .first-sort-reason input{min-height:48px}
+}
+@media (min-width:901px) and (min-height:651px){
+ #app .first-sort-reason{grid-template-columns:auto minmax(0,1fr) auto auto}
+ #app .first-sort-reason>.first-sort-back{order:-1}
+ /* One row of controls; the retry hint takes the row under it instead of pushing the buttons down. */
+ #app .first-sort-reason>:is(input,.btn){grid-row:1}
+ #app .first-sort-reason>.retry-note{grid-row:2}
+}
 /* 4장 손전등, phones in landscape (2026-11-19): the dark field keeps its clues inside instead of running under the footer. */
 @media (max-height:650px) and (min-width:851px){
  #app #main.stage-4 .flashlight-field{overflow:hidden}
