@@ -422,6 +422,10 @@ test('a fresh learner reaches the certificate with the actions the buttons send;
  const saved=model.restoreExpedition(a.saved);assert.equal(saved.activities.length,25);assert.equal(Object.keys(saved.campaign.records).length,14,'the repeated garden challenge is optional');
  assert.deepEqual(campaign.restoredPlaces(saved),[1,2,3,4,5]);assert.equal(saved.studioRecord.title,'날개 우산');
  act('ending');assert.equal(a.run('screen'),'ending');assert.match(a.app.innerHTML,/동물 탐험대 연구원 인증서/);assert.doesNotMatch(a.app.innerHTML,/탐험 별/);
+ assert.match(a.app.innerHTML,/data-action="certificate-png"[^>]*>PNG 저장<\/button><button[^>]*data-action="certificate-close"[^>]*>닫기<\/button>/,'close sits right after PNG save');assert.doesNotMatch(a.app.innerHTML,/복구된 지도/);
+ act('certificate-close');assert.equal(a.run('screen'),'gallery','close returns to the screen the certificate was opened from');
+ act('ending');assert.equal(a.run('screen'),'ending','the finished record still opens the certificate');assert.match(a.app.innerHTML,/hud-left[\s\S]*data-action="map"[^>]*aria-label="마을 지도로 가기"/,'the map icon stays in the top-left corner');
+ a.run("navigation.reset(routeNow())");act('certificate-close');assert.equal(a.run('screen'),'map','with nothing to go back to, close opens the map');act('ending');
  act('download');assert.match(a.dialog.innerHTML,/“날개 우산”이야/);assert.match(a.dialog.innerHTML,/가까이 보니 서로 달랐어/);assert.doesNotMatch(a.dialog.innerHTML,/TXT|첫 시도에 맞힌 문항 12개/);
 });
 
