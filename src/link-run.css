@@ -143,5 +143,10 @@
 .cast-animal[data-animal=duck]:has(.cast-swim)::after{content:'';position:absolute;left:4%;right:10%;bottom:27%;height:6px;border-radius:50%;background:#ffffffa0}
 /* the commission page lays options out at 170px or wider; the path's three part cards always share one row instead
    (long names wrap inside the card), so the run button stays in view */
-#app #main .cast-row .record-options{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+#app #main .cast-row .record-options{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
 #app #main .cast-row .choice{min-width:0;white-space:normal;line-height:1.2}
+/* 1024 review: the mark, picture and words share a narrow card, so the gaps shrink (about 20px in all) and every card
+   fills its cell to the same width and height */
+#app #main .cast-row .record-options>.choice{width:100%!important;height:100%;margin:0;justify-self:stretch;align-self:stretch;gap:4px;padding:6px 8px 6px 6px}
+#app #main .cast-row .choice:has(.part-pic)>span{gap:0}
+#app #main .cast-row .part-pic{margin-right:2px}
