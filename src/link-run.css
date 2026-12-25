@@ -58,3 +58,16 @@
 #app #main .link-course-actions .btn{min-height:56px;font-size:20px}
 .link-course-note{margin:0;padding:8px 12px;border-radius:10px;background:#fff1c8;color:#6b5420;font-size:18px}
 @media (prefers-reduced-motion:reduce){#app #main .link-course-animal{animation:none}}
+/* Item 4 (2026-12-25): the pond channel test on the workshop bench (before faded on the left, after on the right) */
+.swim-test{display:grid;gap:10px}
+.swim-test h3{margin:0;font-size:22px}
+.swim-lane{position:relative;min-height:200px;aspect-ratio:16/7;border-radius:16px;overflow:hidden;border:2px solid #4a3a22;background:#bfe3ef}
+.swim-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#app #main .swim-shoe{position:absolute;bottom:14%;left:var(--at);width:clamp(110px,24%,190px);animation:link-go 1.6s ease-out}
+#app #main .swim-shoe svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 4px #0004)}
+#app #main .swim-shoe.ghost{opacity:.45;animation:none}
+#app #main .swim-shoe small{position:absolute;top:-4px;left:4px;padding:2px 8px;border-radius:999px;background:#fffbe9;color:#4a3a22;font-size:16px}
+.swim-result{margin:0;padding:8px 12px;border-radius:10px;background:#fff6dc;color:#4d4426;font-size:18px}
+.swim-actions{display:flex;justify-content:center}
+#app #main .swim-actions .btn{min-height:56px;font-size:20px}
+@media (prefers-reduced-motion:reduce){#app #main .swim-shoe{animation:none}}

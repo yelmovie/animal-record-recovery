@@ -28,3 +28,14 @@ test('crossing fills all three record slots; the stuck sentence points at the cl
  }
  const done=createRunner(true);assert.ok(done.ended&&done.x>=FINISH);
 });
+
+test('the pond channel judges the swim shoe: how far depends on the part and spot; only the pushing part at the toe crosses (item 4)',async()=>{
+ const {swimTrial,STRUCTURES,PRODUCTS}=await import('../src/expedition.js');
+ const shares=new Set();
+ for(const [structure] of STRUCTURES)for(const [spot] of PRODUCTS.swim.spots){
+  const r=swimTrial({feature:'web',structure,spot});shares.add(r.share.toFixed(2));
+  assert.equal(r.crossed,structure==='wide'&&spot==='toe',`${structure} at ${spot}`);
+  if(!r.crossed){assert.ok(r.share<1&&r.share>0,'a part that does not fit still swims a little');assert.ok(r.why.length>0&&r.why.length<=80);assert.doesNotMatch(r.why,/넓고 납작|발끝에 붙여/);}
+ }
+ assert.ok(shares.size>=5,'different parts and spots get visibly different distances');
+});

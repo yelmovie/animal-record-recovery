@@ -143,6 +143,9 @@ test('the diary escapes learner writing, keeps both draft inventions and offers 
 
 test('finishing the workshop design shows its concept film once and lands on the drawing studio',()=>{
  const a=appHarness();a.run("s.adminUnlocked=true;enter(5);act('design-choice',{dataset:{key:'feature',value:'web'}});act('design-part',{dataset:{key:'toe',value:'wide'}});s.designs[0].name='내 수영 오리발';act('advance',{dataset:{}})");
+ // Item 4: the pond channel shows first, on the design page, where the sentence check used to be.
+ assert.equal(a.run('step'),0);assert.match(a.app.innerHTML,/연못 물길 시험/);assert.match(a.app.innerHTML,/끝까지 힘차게 나아갔어/);assert.equal(a.dialog.open,false);
+ a.run("act('swim-continue',{dataset:{}})");
  assert.equal(a.run('step'),2);assert.deepEqual([...a.run("s.activities.filter(id=>id.startsWith('5-'))")],['5-0','5-1']);
  assert.equal(a.dialog.open,true);assert.match(a.dialog.innerHTML,/물갈퀴와 오리발이 물을 미는 방법/);assert.match(a.dialog.innerHTML,/data-concept="webbed-foot"/);
  assert.equal(a.run('s.records.designs[0].structure'),'wide');assert.equal(model.restoreExpedition(a.saved).records.designs[0].structure,'wide','the kept invention survives a reload without lab trials');
@@ -153,8 +156,11 @@ test('finishing the workshop design shows its concept film once and lands on the
 });
 test('a workshop design that does not fit stays on the design page and points at what to change',()=>{
  const a=appHarness();a.run("s.adminUnlocked=true;enter(5);act('design-choice',{dataset:{key:'feature',value:'web'}});act('design-part',{dataset:{key:'toe',value:'layer'}});s.designs[0].name='내 수영 오리발';act('advance',{dataset:{}})");
- assert.equal(a.run('step'),0);assert.equal(a.dialog.open,false);assert.equal(a.run('feedback.good'),false);assert.match(a.run('feedback.text'),/부품/);assert.ok(!a.run("s.activities.includes('5-1')"));
- a.run("act('design-part',{dataset:{key:'toe',value:'wide'}});act('advance',{dataset:{}})");assert.equal(a.run('step'),2);
+ // Item 4: a part that does not fit still swims, stops short, and the water says why (never the answer).
+ assert.equal(a.run('step'),0);assert.equal(a.dialog.open,false);assert.match(a.app.innerHTML,/조금 가다 멈췄어\. 여러 겹은 물을 머금어/);assert.doesNotMatch(a.app.innerHTML,/swim-continue/);assert.ok(!a.run("s.activities.includes('5-1')"));
+ a.run("act('swim-retry',{dataset:{}})");assert.equal(a.run('feedback.good'),false);assert.match(a.run('feedback.text'),/물을 뒤로 밀지 못해/);assert.doesNotMatch(a.app.innerHTML,/연못 물길 시험/);
+ a.run("act('design-part',{dataset:{key:'toe',value:'wide'}});act('advance',{dataset:{}})");assert.equal(a.run('step'),0);assert.match(a.app.innerHTML,/<small>전<\/small>/);assert.match(a.app.innerHTML,/<small>후<\/small>/);
+ a.run("act('swim-continue',{dataset:{}})");assert.equal(a.run('step'),2);
 });
 test('investigation uses collected clues directly and a wrong animal can be changed immediately',()=>{
  const a=appHarness({clock:true});a.run("s.adminUnlocked=true;enter(4)");
@@ -413,7 +419,7 @@ test('a fresh learner reaches the certificate with the actions the buttons send;
  }
  assert.equal(activityCount(),21);finishRequest(4);
  a.run('enter(5)');act('design-problem',{value:'swim'});act('design-choice',{key:'feature',value:'web'});act('source-seen');
- act('pick',{ref:'part-wide',value:'wide'});act('place',{dropAction:'design-part',key:'toe',anchorX:'262',anchorY:'196'});a.input('물살 쌩쌩 오리발');tapTwice('advance()');
+ act('pick',{ref:'part-wide',value:'wide'});act('place',{dropAction:'design-part',key:'toe',anchorX:'262',anchorY:'196'});a.input('물살 쌩쌩 오리발');tapTwice('advance()');act('swim-continue');
  for(const level of ['1','3']){act('experiment-level',{value:level});act('prediction',{value:'more'});act('experiment-run');}
  act('lab-summary');act('reflection',{value:'changed'});a.inputControl({id:'experiment-note',value:'폭을 넓게 바꾸니 물을 더 많이 밀었어.'});act('explain',{value:'match'});a.run('advance()');
  assert.equal(activityCount(),23);
@@ -659,7 +665,7 @@ test('teacher demo button is hidden by default and its setting survives reload',
 test('the activity list replays the workshop film instead of opening a lab page',()=>{
  const a=appHarness();a.run("s.adminUnlocked=true;enter(5);act('review-activities',{dataset:{id:'5'}})");
  assert.match(a.dialog.innerHTML,/2\. 원리 영상 보기/);assert.match(a.dialog.innerHTML,/data-action="concept-open" data-id="webbed-foot" disabled/);
- a.run("act('close-dialog',{dataset:{}});act('design-choice',{dataset:{key:'feature',value:'web'}});act('design-part',{dataset:{key:'toe',value:'wide'}});s.designs[0].name='물살 신발';act('advance',{dataset:{}});act('close-dialog',{dataset:{}});act('review-activities',{dataset:{id:'5'}})");
+ a.run("act('close-dialog',{dataset:{}});act('design-choice',{dataset:{key:'feature',value:'web'}});act('design-part',{dataset:{key:'toe',value:'wide'}});s.designs[0].name='물살 신발';act('advance',{dataset:{}});act('swim-continue',{dataset:{}});act('close-dialog',{dataset:{}});act('review-activities',{dataset:{id:'5'}})");
  assert.match(a.dialog.innerHTML,/✓ 2\. 원리 영상 보기/);assert.doesNotMatch(a.dialog.innerHTML,/data-action="concept-open" data-id="webbed-foot" disabled/);
  a.run("act('concept-open',{dataset:{id:'webbed-foot'}})");assert.match(a.dialog.innerHTML,/data-concept="webbed-foot"/);assert.equal(a.run('step'),2);
 });

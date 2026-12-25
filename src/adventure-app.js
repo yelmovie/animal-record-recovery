@@ -12,7 +12,7 @@ import {conceptView,createConceptPlayer} from './concept-video.js';
 import {replayItem,replayUnlocked,LAB_CONCEPT} from './concepts.js';
 import {normalizeExperiment,normalizeMotionPhoto,workshopDesignNext,frameAt,MOTIONS,MOTION_KEY_FRAME} from './inquiry.js';
 import {motionPhotoResult,motionGuide,motionDiagram,motionCaption,anatomy} from './inquiry-views.js';
-import {LINKS,linkAnimal,COMPARE_FOCUS,compareDone,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries,FIRST_SORT,FIRST_REASON_MAX,firstSortDone,firstSortStep,chooseFirstCriterion,placeFirstSort,claimFirstSort} from './expedition.js';
+import {LINKS,linkAnimal,COMPARE_FOCUS,compareDone,swimTrial,swimKey,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries,FIRST_SORT,FIRST_REASON_MAX,firstSortDone,firstSortStep,chooseFirstCriterion,placeFirstSort,claimFirstSort} from './expedition.js';
 import {art,mori,icon,btn,esc,withParticle,toolArt,workshopArrow} from './presentation.js';
 import {header,page,questPanel,mapTip,settingsContent,notebookContent,toolContent,commissionLetter,investigationNext,hasSound} from './shell-views.js';
 import {mountNpcVoice,npcDialogue} from './npc-dialogue.js';
@@ -38,7 +38,7 @@ ensureCampaign(s);
 let studentSnapshot=null,autoRun=null,activityTimer=null;
 // relook identifies the observation that needs a reminder after an incorrect choice.
 let clearNpcVoice=null,completionTimer=null,completionRoute=null,pendingRestoration=null;
-let compareFocus={},relayConclusion='',linkTry=null,relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
+let compareFocus={},relayConclusion='',linkTry=null,swimTest=null,relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
 const failedMotionVideos=new Set();
 let screen='home',stage=s.stage,step=s.step[stage]||0,selectedStage=stage,feedback=null,map=null,arrived=true,activeHabitat='forest',zoom=false,labSummary=false,focusIndex=0,clueIndex=0,motionPhase=0,motionPlaying=false,motionSlow=false,motionRAF=null,motionTime=0,lensPointer=null,sketching=false,stroke=null,report=null,restoredFlash=null,picked=null,viewer=null,tilt=false,questOpen=false,autoEnter=false;
 let mapOverview=restoredPlaces(s).length===STAGES.length,mapPan=false;
@@ -49,7 +49,7 @@ let relay=null;
 // Broadcast cards heard (or skipped) this visit: a finished script waits for its broadcast before the next card opens.
 const heardBroadcasts=new Set(),broadcastKey=card=>[stage,card.part,card.animal||card.rows.map(r=>r.key).join('+')].join(':');
 const round=()=>Math.floor(step/2);
-const view=()=>({linkTry,relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
+const view=()=>({swimTest,linkTry,relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
 function save(){
   s.stage=stage;s.step[stage]=step;
   if(studentSnapshot){const status=document.querySelector('.save-label');if(status)status.textContent='교사용 미리보기 · 학생 기록 보존 중';return;}
@@ -454,6 +454,8 @@ function advance(){
   const result=claimTask(s,stage,step);if(!result.ok){const m=isStageOpen(s,stage)?taskMistake(s,stage,step):null;if(stage===4&&step%2===0&&m?.wrong?.some(k=>k.startsWith('case:')))panelPages.set(panelKey('.case-activity'),m.wrong.includes('case:candidate')?0:1);return say(m?.text||taskHint(stage,step),false,m?.wrong);}
   let film=null;
   if(stage===5&&step===0){
+    // The pond channel stands where the sentence check stood: one swim per new design, then the learner goes on or back.
+    const d=s.designs[0];if(d.problem==='swim'&&!(swimTest?.key===swimKey(d)&&swimTest.go)){if(swimTest?.key!==swimKey(d))swimTest={...swimTrial(d),key:swimKey(d),prev:swimTest?.share??null,open:true,go:false};else swimTest.open=true;feedback=null;save();render();return;}
     const seen=claimTask(s,5,1);
     if(!seen.ok){repairingWorkshop=true;save();const m=taskMistake(s,5,1);say(m?.text||'설계를 다시 살펴봐.',false,m?.wrong);progressWorkshopDesign();return;}
     step=1;if(seen.fresh)film=LAB_CONCEPT[s.designs[0].problem];
@@ -894,6 +896,8 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'criterion':if(round()===1&&s.criteria[1]!==value){s.sorts[1]={};s.inquiry.reclass[1]={prediction:'',revealed:false};s.inquiry.verify[1].checked='';}s.criteria[round()]=value;feedback=null;render();break;
     case 'habitat':{stopMotion();if(Object.hasOwn(HABITATS,id)||Object.hasOwn(DOME_ZONES,id))activeHabitat=id;const d=DISCOVERIES.slice(step*3,step*3+3).find(x=>x.habitat===id);if(d&&!s.discovered.includes(d.id))s.discovered.push(d.id);if(DOME_ZONES[id])looked.add(id);feedback=null;render();break;}
     case 'discover':{const d=DISCOVERIES.find(x=>x.id===id);if(!d)return;if(!s.discovered.includes(id))s.discovered.push(id);feedback=null;render();break;}
+    case 'swim-continue':if(screen==='mission'&&stage===5&&step===0&&swimTest?.crossed){swimTest.go=true;advance();}break;
+    case 'swim-retry':if(screen==='mission'&&stage===5&&step===0&&swimTest){swimTest.open=false;repairingWorkshop=true;say(swimTest.why||'부품을 다시 살펴봐.',false,['design:part']);}break;
     case 'link-part':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||linkDone(id,s.links[id])||!partOptions(id).some(o=>o.value===value))break;s.links[id].body=value;linkTry=null;feedback=null;render();break;}
     case 'link-try':{const id=linkAnimal(step),held=s.links[id]?.body;if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||!held||linkDone(id,s.links[id]))break;const r=tryCourse(id,held);linkTry={id,part:held,...r};if(r.crossed)crossLink(id);else{feedback=null;render();}break;}
     case 'link':{if(!['frog','crab'].includes(id))break;const l=s.links[id],kind=el.dataset.kind;if(key==='pool'){for(const k of Object.keys(l))if(l[k]===value)delete l[k];}else if(['environment','body','life'].includes(key)){if(kind&&kind!==key)return say(`이 칸에는 ‘${{environment:'사는 곳',body:'몸의 특징',life:'움직이는 방법'}[key]}’ 카드가 들어가.`);l[key]=value;}feedback=null;render();progressAnswer(Object.keys(l).length===3);break;}

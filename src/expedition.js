@@ -208,6 +208,13 @@ export const PRODUCTS={
 const spotIds=problem=>PRODUCTS[problem]?.spots.map(x=>x[0])||[];
 // The part must suit the problem and sit where the product needs it.
 export function testDesign(d){const r=testChoices(d),spot=Boolean(PRODUCTS[d?.problem])&&d.spot===PRODUCTS[d.problem].spot;return {...r,spot,passed:r.passed&&spot};}
+// Item 4 (2026-12-25): one swim along the pond channel judges the shoe instead of a sentence. How far it gets depends
+// on the part and where it sits; it crosses only with the part that pushes water back, on the spot that kicks.
+const PART_PUSH={wide:1,dome:.35,layer:.2},SPOT_PUSH={toe:1,heel:.5,ankle:.3};
+const PART_WHY={dome:'둥근 덮개는 물을 옆으로 흘려보내서 뒤로 밀지 못해.',layer:'여러 겹은 물을 머금어 무겁고, 물을 뒤로 밀지 못해.'};
+export const swimKey=d=>[d.feature,d.structure,d.spot].join('|');
+export function swimTrial(d){const part=PART_PUSH[d?.structure]??0,spot=SPOT_PUSH[d?.spot]??0,crossed=part===1&&spot===1;
+ return {share:crossed?1:Math.min(.9,.08+.92*part*spot),crossed,why:crossed?'':part<1?PART_WHY[d.structure]||'':PRODUCTS.swim.spots.find(x=>x[0]===d.spot)?.[2]||''};}
 // Failed tests are the times the learner had to go back and change the design.
 export const designTrials=d=>(d?.trials||[]).filter(t=>t.problem===d.problem);
 export const revisions=d=>designTrials(d).filter(t=>!t.passed).length;
