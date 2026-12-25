@@ -158,7 +158,7 @@ test('a workshop design that does not fit stays on the design page and points at
  const a=appHarness();a.run("s.adminUnlocked=true;enter(5);act('design-choice',{dataset:{key:'feature',value:'web'}});act('design-part',{dataset:{key:'toe',value:'layer'}});s.designs[0].name='내 수영 오리발';act('advance',{dataset:{}})");
  // Item 4: a part that does not fit still swims, stops short, and the water says why (never the answer).
  assert.equal(a.run('step'),0);assert.equal(a.dialog.open,false);assert.match(a.app.innerHTML,/조금 가다 멈췄어\. 여러 겹은 물을 머금어/);assert.doesNotMatch(a.app.innerHTML.split('swim-test')[1],/coat\.webp/,'the lane shows the shoe being built, not another product');assert.doesNotMatch(a.app.innerHTML,/swim-continue/);assert.ok(!a.run("s.activities.includes('5-1')"));
- a.run("act('swim-retry',{dataset:{}})");assert.equal(a.run('feedback.good'),false);assert.match(a.run('feedback.text'),/물을 뒤로 밀지 못해/);assert.doesNotMatch(a.app.innerHTML,/연못 물길 시험/);
+ assert.doesNotMatch(a.app.innerHTML.split('mission-footer')[1],/data-action="(next|advance)"/,'while the lane is open its retry button is the only next step');a.run("act('swim-retry',{dataset:{}})");assert.equal(a.run('feedback.good'),false);assert.match(a.run('feedback.text'),/물을 뒤로 밀지 못해/);assert.doesNotMatch(a.app.innerHTML,/연못 물길 시험/);
  a.run("act('design-part',{dataset:{key:'toe',value:'wide'}});act('advance',{dataset:{}})");assert.equal(a.run('step'),0);assert.match(a.app.innerHTML,/<small>전<\/small>/);assert.match(a.app.innerHTML,/<small>후<\/small>/);
  a.run("act('swim-continue',{dataset:{}})");assert.equal(a.run('step'),2);
 });
@@ -233,7 +233,7 @@ test('extra dome animals open their own optional videos without changing the req
   a.run("opts3d('dome').onLook('dry')");assert.equal(a.run('activeHabitat'),'dry');assert.equal(a.run("looked.has('dry')"),true);
   assert.equal(a.run('JSON.stringify(s)'),before,'looking records nothing');assert.equal(a.run('claimTask(s,3,0).ok'),false);
   assert.doesNotMatch(a.app.innerHTML,/넓적한 발바닥으로/,'the body part waits for a prediction');assert.match(a.app.innerHTML,/건조한 곳에서 낙타가 움직이고 있어/);assert.match(a.app.innerHTML,/data-motion="camel"/);
-  a.run("act('motion-predict',{dataset:{id:'camel',value:'other'}})");assert.match(a.app.innerHTML,/낙타가 넓적한 발바닥/);assert.doesNotMatch(a.app.innerHTML,/data-motion="rabbit"/);
+  a.run("act('motion-predict',{dataset:{id:'camel',value:'other'}})");assert.doesNotMatch(a.app.innerHTML,/낙타가 넓적한 발바닥/,'a prediction alone does not reveal the answer before the clip');assert.doesNotMatch(a.app.innerHTML,/data-motion="rabbit"/);
   a.run("act('habitat',{dataset:{id:'cold'}})");assert.equal(a.run('activeHabitat'),'cold');a.run("opts3d('dome').onLook('cold')");assert.match(a.app.innerHTML,/data-motion="penguin"/);assert.match(a.app.innerHTML,/추가 관찰/);
   const flat=appHarness(),flatBefore=flat.run("s.adminUnlocked=true;enter(3);JSON.stringify(s)");flat.run("act('habitat',{dataset:{id:'cold'}})");assert.equal(flat.run('activeHabitat'),'cold','without 3D the extra zones are still tabs');assert.match(flat.app.innerHTML,/data-action="dome-look" data-id="cold"/);
   flat.run("act('dome-look',{dataset:{id:'cold'}})");assert.match(flat.app.innerHTML,/data-motion="penguin"/);assert.equal(flat.run('JSON.stringify(s)'),flatBefore,'looking in 2D records nothing either');
@@ -401,7 +401,7 @@ test('a fresh learner reaches the certificate with the actions the buttons send;
  for(const r of [0,1]){
   for(const d of model.DISCOVERIES.slice(r*3,r*3+3)){act('habitat',{id:d.habitat});act('discover',{id:d.id});
    assert.doesNotMatch(a.app.innerHTML,new RegExp(d.text.slice(0,12)),'the answer sentence waits for the prediction');
-   act('motion-predict',{id:d.animal,value:'part'});assert.match(a.app.innerHTML,new RegExp(d.text.slice(0,12)));
+   act('motion-predict',{id:d.animal,value:'part'});assert.doesNotMatch(a.app.innerHTML,new RegExp(d.text.slice(0,12)),'the answer waits for the photo');
    a.run(`motionPhase=10;motionPlayer={ready:true,viewed:true,pause(){},seek(){},destroy(){},capture(){return {dataURL:'data:image/webp;base64,AAAA',width:480,height:270,time:.5,duration:5,phase:10}}}`);act('motion-capture',{id:d.animal});}
   tapTwice('advance()');
  }

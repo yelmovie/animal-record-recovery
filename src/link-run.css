@@ -110,3 +110,19 @@
 #app .cast-row .choice:has(.part-pic)>span{display:flex;align-items:center;text-align:left}
 #app .cast-place-card>img{height:52px}
 #app .cast-place-card{min-height:84px}
+/* 2026-12-25 review: the path pictures keep their ground in view, the found place sits on the picture, and a part hint never pushes the run button off */
+#app .cast-scene>img,#app .cast-place-card>img{object-position:center bottom}
+.cast-where{position:absolute;top:6px;left:8px;padding:2px 10px;border-radius:999px;background:#fffbe9e6;color:#3b2f1c;font-size:18px}
+.cast-run:has(.retry-note) .cast-scene{height:clamp(72px,10vh,96px)}
+.cast-run:has(.retry-note) .cast-animal{width:clamp(48px,10%,72px)}
+.cast-row .retry-note{margin-top:6px;padding:6px 10px}
+/* the swim lane shows the shoe alone on the water: no bench card, no spot guides; the title gets its own backing over the bench */
+#app #main .swim-shoe .assembly-art{background:none;border:0}
+#app #main .swim-shoe .assembly-art>path[stroke-dasharray],#app #main .swim-shoe .assembly-art>circle{display:none}
+#app #main .swim-test h3{justify-self:start;padding:4px 14px;border-radius:999px;border:2px solid #4a3a22;background:#fffbe9;color:#3b2f1c}
+/* the workshop atlas drops its pale ground by blending; a filter or opacity on the shoe would isolate it, so the
+   whole drawing multiplies onto the water (pale parts stay visible) and the earlier try fades on the drawing itself */
+#app #main .swim-shoe svg{filter:none}
+#app #main .swim-shoe>.assembly>svg.assembly-art,#app #main .swim-shoe>svg.assembly-art{mix-blend-mode:multiply}
+#app #main .swim-shoe.ghost{opacity:1}
+#app #main .swim-shoe.ghost svg.assembly-art{opacity:.45}

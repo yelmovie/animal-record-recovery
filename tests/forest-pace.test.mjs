@@ -54,3 +54,11 @@ test('older complete and partial observation records survive the shortened route
   assert.deepEqual(back.ahaPicks,s.ahaPicks);assert.equal(taskReady(back,1,0),true);
   assert.equal(taskReady(back,1,2),false);assert.deepEqual(back.activities,['1-0']);
 });
+
+test('the forest record counts to 14: one answer per focus pair, even when an older save answered both (2026-12-25)',async()=>{
+ const {FOREST_TOTAL,forestAnswerCount,COMPARES,OBSERVE_REQUIRED,freshExpedition}=await import('../src/expedition.js');
+ assert.equal(FOREST_TOTAL,14);
+ const s=freshExpedition();s.observed=Object.values(OBSERVE_REQUIRED);
+ for(const [round,qs] of COMPARES.entries())for(const q of qs)s.compares[round][q.key]=`${q.key}-${q.answer}`;
+ assert.equal(forestAnswerCount(s),14,'an old save with every pair answered reads as finished, not 16/16 or over');
+});

@@ -12,7 +12,7 @@ import {conceptView,createConceptPlayer} from './concept-video.js';
 import {replayItem,replayUnlocked,LAB_CONCEPT} from './concepts.js';
 import {normalizeExperiment,normalizeMotionPhoto,workshopDesignNext,frameAt,MOTIONS,MOTION_KEY_FRAME} from './inquiry.js';
 import {motionPhotoResult,motionGuide,motionDiagram,motionCaption,anatomy} from './inquiry-views.js';
-import {LINKS,linkAnimal,COMPARE_FOCUS,compareDone,swimTrial,swimKey,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries,FIRST_SORT,FIRST_REASON_MAX,firstSortDone,firstSortStep,chooseFirstCriterion,placeFirstSort,claimFirstSort} from './expedition.js';
+import {LINKS,linkAnimal,COMPARE_FOCUS,FOREST_TOTAL,compareDone,swimTrial,swimKey,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries,FIRST_SORT,FIRST_REASON_MAX,firstSortDone,firstSortStep,chooseFirstCriterion,placeFirstSort,claimFirstSort} from './expedition.js';
 import {art,mori,icon,btn,esc,withParticle,toolArt,workshopArrow} from './presentation.js';
 import {header,page,questPanel,mapTip,settingsContent,notebookContent,toolContent,commissionLetter,investigationNext,hasSound} from './shell-views.js';
 import {mountNpcVoice,npcDialogue} from './npc-dialogue.js';
@@ -480,7 +480,7 @@ function pairReward(r){
   const [a,b]=OBSERVE_PAIRS[r];
   if(typeof document.createElement!=='function')return;
   const notice=document.createElement('p');notice.className='forest-notice';notice.setAttribute('role','status');
-  notice.textContent=`${ANIMALS[a].name}·${ANIMALS[b].name} 비교 완료! ${forestAnswerCount(s)}/16${forestFirstTries(s).known?` · ★ ${forestFirstTries(s).first}`:''}`;
+  notice.textContent=`${ANIMALS[a].name}·${ANIMALS[b].name} 비교 완료! ${forestAnswerCount(s)}/${FOREST_TOTAL}${forestFirstTries(s).known?` · ★ ${forestFirstTries(s).first}`:''}`;
   document.querySelector('#main')?.append(notice);
   globalThis.setTimeout?.(()=>notice.remove(),1800);
 }

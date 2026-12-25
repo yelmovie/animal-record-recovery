@@ -109,7 +109,8 @@ export function normalizeFirstSort(raw){
  if(out.done)out.reason=firstReason(out.reason);
  return out;
 }
-export const forestAnswerCount=s=>Object.values(OBSERVE_REQUIRED).filter(id=>s.observed.includes(id)).length+COMPARES.reduce((total,questions,round)=>total+questions.filter(q=>s.compares[round][q.key]===`${q.key}-${q.answer}`).length,0);
+// A focus round (the last two forest pairs) counts one answer, even when an older save answered both.
+export const forestAnswerCount=s=>Object.values(OBSERVE_REQUIRED).filter(id=>s.observed.includes(id)).length+COMPARES.reduce((total,questions,round)=>{const right=questions.filter(q=>s.compares[round][q.key]===`${q.key}-${q.answer}`).length;return total+(COMPARE_FOCUS[round]?Math.min(1,right):right);},0);
 // The third item of a wrong option is the observed fact that disproves it.
 // Round 2 keeps keys fur/cover for saved records; the labels use wings/bill, which children tell apart more easily than feathers vs fur.
 export const COMPARES=[
@@ -120,6 +121,7 @@ export const COMPARES=[
 ];
 // Item 5 (2026-12-25): from the third pair on, the learner first picks what to compare, then answers that one question.
 export const COMPARE_FOCUS={2:[['common','같은 점 · 날개로 하는 일'],['difference','다른 점 · 날개를 이루는 것']],3:[['common','같은 점 · 몸과 다리의 생김새'],['difference','다른 점 · 다리 수와 몸 부분 수']]};
+export const FOREST_TOTAL=Object.keys(OBSERVE_REQUIRED).length+COMPARES.reduce((total,questions,round)=>total+(COMPARE_FOCUS[round]?1:questions.length),0);
 export const compareRight=(s,round,q)=>s.compares?.[round]?.[q.key]===`${q.key}-${q.answer}`;
 export const compareDone=(s,round)=>COMPARE_FOCUS[round]?COMPARES[round].some(q=>compareRight(s,round,q)):COMPARES[round].every(q=>compareRight(s,round,q));
 // Screen 03 statement cards: both questions' options in one pile; ref keeps the slot they were written for.
@@ -141,8 +143,9 @@ export const DISCOVERIES=[
   {id:'pond-duck',animal:'duck',habitat:'pond',text:'오리가 연못에서 물갈퀴로 물을 밀며 헤엄쳤어.'},
   {id:'coast-crab',animal:'crab',habitat:'coast',text:'바닷가 갯벌에서 게가 여러 다리로 걸어 다녔어.'},
 ];
-// A motion's body part and function stay hidden until the learner commits a prediction (or recorded it in an older save).
-export const motionOpen=(s,animal)=>Boolean(s.inquiry?.motionPredictions?.[animal])||s.inquiry?.motion?.[animal]!==undefined;
+// A motion's body part and function stay hidden until the learner has taken the clip's photo (older saves record it the same way).
+// The prediction alone no longer opens it: since 2026-12-25 the prediction comes before the clip, so it must not reveal the answer.
+export const motionOpen=(s,animal)=>s.inquiry?.motion?.[animal]!==undefined;
 // Before that, a found animal shows only its place and a neutral question.
 const neutralCaption=(place,name)=>`${place}에서 ${withParticle(name,'이/가')} 움직이고 있어. 어떻게 움직일까?`;
 export const discoveryCaption=(s,d)=>motionOpen(s,d.animal)?d.text:neutralCaption(HABITATS[d.habitat].name,ANIMALS[d.animal].name);

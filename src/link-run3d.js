@@ -103,12 +103,14 @@ export function create(host,options){
   painted(spriteName(animal),s=>{s.wrapS=T.RepeatWrapping;sheet=s;sprite.material.map=s;sprite.material.needsUpdate=true;sprite.center.set(.5,FOOT);map.dispose();});
   function pose(){
     const still=reduced(),t=clock,sh=sheet?SPRITES[animal]:null,h=sh?sh.h*shrink:p.h,w=sh?h*sh.aspect:p.h*(p.w||1);let y=0,turn=0;
-    // The frog hops (legs folded → push → stretched → landing); the crab walks to the side with small steps.
-    if(runner.moving&&!still){if(animal==='frog'){y=.04+Math.abs(Math.sin(t*5))*.06;turn=-runner.face*Math.cos(t*5)*.06;}else{y=Math.abs(Math.sin(t*15))*(sh?.03:.05);turn=Math.sin(t*15)*(sh?.02:.05);}}
+    // The frog swims low in the channel, its body under the water line (the water draws over it, as in the relay) while
+    // the swim strip kicks the hind legs; the crab walks to the side with small steps.
+    if(animal==='frog'){y=.06-h*(SPRITES.frog.sink||.3)+(still?0:Math.sin(t*3)*.03);turn=still||!runner.moving?0:Math.sin(t*2.3)*.035;}
+    else if(runner.moving&&!still){y=Math.abs(Math.sin(t*15))*(sh?.03:.05);turn=Math.sin(t*15)*(sh?.02:.05);}
     const face=animal==='crab'?1:runner.face,n=sh?FRAMES:1,frame=sh&&!still?spriteFrame(animal,{kind:animal==='frog'?'swim':'walk',moving:runner.moving},t):0,m=sprite.material.map;
     m.repeat.set(face/n,1);m.offset.set((frame+(face<0?1:0))/n,0);
     sprite.scale.set(w,h,1);sprite.material.rotation=turn;sprite.position.set(runner.x,y,runner.z);
-    marker.position.set(runner.x,.04,runner.z);shadow.position.set(runner.x,.03,runner.z);shadow.material.opacity=.3*(1-y);
+    marker.position.set(runner.x,.04,runner.z);shadow.visible=animal!=='frog';shadow.position.set(runner.x,.03,runner.z);shadow.material.opacity=.3*(1-Math.max(0,y));
   }
   const view={x:0};
   function place(dt){const goal=Math.max(START+2,Math.min(FINISH-2,runner.x+2.2)),k=reduced()?1:Math.min(1,dt*4);view.x+=(goal-view.x)*k;camera.position.set(view.x+.4,9.2,16.5);camera.lookAt(view.x+.9,1.3,0);if(backdrop)backdrop.position.x=view.x;}

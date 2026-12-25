@@ -21,9 +21,10 @@ test('chapter 3 asks where the animal moves before the clip opens, then tags the
  // Before a pick: two options from MOTIONS.guess, no player, no prediction tag yet.
  assert.match(before,/data-action="motion-predict"/);assert.match(before,/긴 뒷다리/);assert.match(before,/>귀</);
  assert.doesNotMatch(before,/<video|data-action="motion-capture"|내 예상/);
- const playing=motionView('rabbit',{motionPrediction:'part',motionPlaying:true});assert.match(playing,/뒷다리를 굽혀/);
+ const playing=motionView('rabbit',{motionPrediction:'part',motionPlaying:true});assert.doesNotMatch(playing,/뒷다리를 굽혀/,'the frame caption waits until the clip is watched or photographed');
  s.inquiry.motionPredictions.rabbit='other';
- assert.equal(motionOpen(s,'rabbit'),true);assert.match(discoveryCaption(s,rabbit),/뒷다리로 뛰어다녔어/);
+ assert.equal(motionOpen(s,'rabbit'),false,'a prediction alone keeps the answer hidden');assert.doesNotMatch(discoveryCaption(s,rabbit),/뒷다리로 뛰어다녔어/);
+ s.inquiry.motion.rabbit=1;assert.equal(motionOpen(s,'rabbit'),true);assert.match(discoveryCaption(s,rabbit),/뒷다리로 뛰어다녔어/);delete s.inquiry.motion.rabbit;
  const after=motionView('rabbit',{motionPrediction:'other'});assert.doesNotMatch(after,/data-action="motion-predict"/);assert.match(after,/내 예상 <b>귀<\/b>/);assert.match(after,/전시 사진 찍기/);assert.match(after,/data-action="motion-fullscreen"/);
  // After a photo: the card keeps the prediction and says whether the moving part shows; any moment still counts.
  const photo={dataURL:'data:image/webp;base64,AAAA',width:480,height:270,time:.5,duration:5};
@@ -33,8 +34,8 @@ test('chapter 3 asks where the animal moves before the clip opens, then tags the
  assert.match(on,/예상대로/);assert.match(on,/움직이는 긴 뒷다리가 잘 보여/);
  const early=motionView('frog',{motionPhoto:photo,motionEvidence:{frame:0,phase:5,source:'video'}},1);
  assert.match(early,/아직 뒷다리와 물갈퀴가 움직이기 전이야/);assert.doesNotMatch(early,/내 예상/);assert.doesNotMatch(after,/data-action="motion-frame"/);
- // Reload keeps the same reveal state.
- assert.equal(motionOpen(restoreExpedition(JSON.stringify(s)),'rabbit'),true);
+ // Reload keeps the same reveal state: a saved prediction alone stays hidden, a saved photo record opens it.
+ assert.equal(motionOpen(restoreExpedition(JSON.stringify(s)),'rabbit'),false);s.inquiry.motion.rabbit=1;assert.equal(motionOpen(restoreExpedition(JSON.stringify(s)),'rabbit'),true);
  // A record from an older save (motion without a saved prediction) counts as already observed.
  const old=freshExpedition();old.inquiry.motion.frog=1;assert.equal(motionOpen(restoreExpedition(JSON.stringify(old)),'frog'),true);
 });
@@ -44,7 +45,7 @@ test('unfinished chapter 3 hints, the notebook, the tool and the report do not n
  const hint=taskMistake(s,3,0).text;assert.doesNotMatch(hint,/예상|순간/);assert.match(hint,/영상을 재생하고 전시 사진 한 장/);
  assert.ok(!collectedAnimals(s).includes('marine'),'a found animal joins the notebook after the prediction');
  const report=researchLines(s).join('\n');assert.doesNotMatch(report,/지느러미로 바닷물/);
- s.inquiry.motionPredictions.marine='part';assert.ok(collectedAnimals(s).includes('marine'));
+ s.inquiry.motionPredictions.marine='part';assert.ok(!collectedAnimals(s).includes('marine'),'a prediction alone does not add it');s.inquiry.motion.marine=0;assert.ok(collectedAnimals(s).includes('marine'),'the photo adds it');delete s.inquiry.motion.marine;
  assert.match(taskMistake(s,3,0).text,/바다 물고기: 영상을 재생하고 전시 사진 한 장을 찍어 봐/);
 });
 

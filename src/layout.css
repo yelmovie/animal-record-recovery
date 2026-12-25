@@ -1629,3 +1629,11 @@ dialog .request-finished-next{color:#2c5236;font-weight:700}
  #app #main.stage-4 .flashlight-mystery>span{width:64px;height:64px;font-size:40px}
  #app #main.stage-4 .flashlight-mystery>p{display:none}
 }
+/* 2026-12-25 review: on a narrow tablet the record title gets its own line and the three animals share one row, so no name spills out */
+@media (max-width:1100px){
+ #app #main#main .habitat-notes .motion-checklist{display:block}
+ #app #main#main .habitat-notes .motion-checklist>b{display:block;max-width:none;white-space:nowrap}
+ #app #main#main .habitat-notes .motion-checklist>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px;width:100%}
+ #app #main#main .habitat-notes .motion-checklist .btn{min-width:0;width:100%;min-height:44px;padding:4px 6px;white-space:normal;line-height:1.2;font-size:18px!important}
+}
+@media (max-width:1100px) and (max-height:650px){#app #main#main .habitat-notes .motion-checklist>b{display:none}}

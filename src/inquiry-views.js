@@ -59,7 +59,7 @@ export function motionPhotoResult(id,photo,pred,frame){
 export function motionView(id,v={},captured){
  const m=MOTIONS[id];if(!m)return '';
  const phase=v.motionPhase||0,useVideo=Object.hasOwn(MOTION_CLIPS,id)&&!v.failedMotionVideos?.includes(id),frame=useVideo?videoFrameAt(id,phase):frameAt(phase);
- const name=ANIMALS[id]?.name||({camel:'낙타',penguin:'펭귄'}[id])||'동물',open=Boolean(v.motionPlaying)||captured!==undefined;
+ const name=ANIMALS[id]?.name||({camel:'낙타',penguin:'펭귄'}[id])||'동물',open=captured!==undefined;// the live player opens the caption once the clip has been watched (adventure-app motionCaption)
  if(m.optional&&!useVideo)return '<div class="motion-observer motion-error" data-motion="'+id+'"><h2>'+name+' 관찰 영상</h2><img class="motion-video" src="'+motionVideoURL(id,'webp')+'" alt="'+name+' 관찰 영상의 한 장면"><p>영상을 불러오지 못했어. 사진은 재생할 수 있을 때 찍어 줘.</p>'+btn('영상 다시 불러오기','motion-retry','primary','data-id="'+id+'"')+'</div>';
  const pred=v.motionPrediction,ask=!pred&&captured===undefined;
  // Item 1: pick where it moves before the clip opens; the still first frame stands in for the player until then.
