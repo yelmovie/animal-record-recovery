@@ -9,7 +9,7 @@ import {campaignFixture} from './fixtures/campaign-state.mjs';
 
 const text=html=>html.replace(/<[^>]+>/g,' ');
 
-test('chapter 3 plays without a prediction form and reveals scene captions through playback',()=>{
+test('chapter 3 asks where the animal moves before the clip opens, then tags the prediction',()=>{
  const s=freshExpedition(),rabbit=DISCOVERIES.find(d=>d.animal==='rabbit');s.discovered.push(rabbit.id);
  assert.equal(motionOpen(s,'rabbit'),false);
  assert.doesNotMatch(discoveryCaption(s,rabbit),/뒷다리/);assert.match(discoveryCaption(s,rabbit),/숲과 들에서 토끼가 움직이고 있어/);
@@ -18,13 +18,21 @@ test('chapter 3 plays without a prediction form and reveals scene captions throu
  for(const frame of MOTIONS.rabbit.frames)assert.ok(!before.includes(frame),`caption or label leaks “${frame}”`);
  assert.doesNotMatch(before,/긴 뒷다리의 움직임 관찰 영상/);
  assert.doesNotMatch(before,/뒷다리를 굽혀 준비하는 순간/);
- assert.doesNotMatch(before,/motion-prediction|motion-predict|내 예상|긴 뒷다리/);
- assert.match(before,/data-action="motion-fullscreen"/);assert.match(before,/동영상 전체화면 보기/);
- const playing=motionView('rabbit',{motionPlaying:true});assert.match(playing,/뒷다리를 굽혀/);
- // Existing prediction records remain readable, but do not add the removed UI.
+ // Before a pick: two options from MOTIONS.guess, no player, no prediction tag yet.
+ assert.match(before,/data-action="motion-predict"/);assert.match(before,/긴 뒷다리/);assert.match(before,/>귀</);
+ assert.doesNotMatch(before,/<video|data-action="motion-capture"|내 예상/);
+ const playing=motionView('rabbit',{motionPrediction:'part',motionPlaying:true});assert.match(playing,/뒷다리를 굽혀/);
  s.inquiry.motionPredictions.rabbit='other';
  assert.equal(motionOpen(s,'rabbit'),true);assert.match(discoveryCaption(s,rabbit),/뒷다리로 뛰어다녔어/);
- const after=motionView('rabbit',{motionPrediction:'other'});assert.doesNotMatch(after,/motion-prediction|motion-predict|내 예상/);assert.match(after,/전시 사진 찍기/);assert.doesNotMatch(after,/data-action="motion-frame"/);
+ const after=motionView('rabbit',{motionPrediction:'other'});assert.doesNotMatch(after,/data-action="motion-predict"/);assert.match(after,/내 예상 <b>귀<\/b>/);assert.match(after,/전시 사진 찍기/);assert.match(after,/data-action="motion-fullscreen"/);
+ // After a photo: the card keeps the prediction and says whether the moving part shows; any moment still counts.
+ const photo={dataURL:'data:image/webp;base64,AAAA',width:480,height:270,time:.5,duration:5};
+ const off=motionView('rabbit',{motionPrediction:'other',motionPhoto:photo,motionEvidence:{frame:2,phase:80,source:'video'}},1);
+ assert.match(off,/예상과 달라/);assert.match(off,/긴 뒷다리가 움직이고 난 뒤야\. 다시 찍어 볼까\?/);
+ const on=motionView('rabbit',{motionPrediction:'part',motionPhoto:photo,motionEvidence:{frame:MOTIONS.rabbit.target,phase:5,source:'video'}},1);
+ assert.match(on,/예상대로/);assert.match(on,/움직이는 긴 뒷다리가 잘 보여/);
+ const early=motionView('frog',{motionPhoto:photo,motionEvidence:{frame:0,phase:5,source:'video'}},1);
+ assert.match(early,/아직 뒷다리와 물갈퀴가 움직이기 전이야/);assert.doesNotMatch(early,/내 예상/);assert.doesNotMatch(after,/data-action="motion-frame"/);
  // Reload keeps the same reveal state.
  assert.equal(motionOpen(restoreExpedition(JSON.stringify(s)),'rabbit'),true);
  // A record from an older save (motion without a saved prediction) counts as already observed.

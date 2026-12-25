@@ -654,6 +654,7 @@ function autoNext(a){
     if(!d)return '세 마리 사진을 기록했어. 다음 활동으로 이어져.';
     if(activeHabitat!==d.habitat)return ['habitat',{id:d.habitat},1200];
     if(!s.discovered.includes(d.id))return ['discover',{id:d.id},1600];
+    if(!s.inquiry.motionPredictions[d.animal]&&s.inquiry.motion[d.animal]===undefined){if(!a.waiting){a.waiting=true;document.querySelector('#announcer').textContent='어느 부분으로 움직일지 예상을 골라 줘.';}return [null,null,600];}
     if(!motionPlayer)return ['motion-capture',{id:d.animal},1600];
     if(!motionPlaying&&!motionPlayer.viewed)return ['motion-play',{},2400];
     if(!(motionPlayer.ready&&motionPlayer.viewed))return [null,null,600];
