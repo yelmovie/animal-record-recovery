@@ -316,12 +316,13 @@ test('reset keeps the teacher\'s sound settings',()=>{
 
 test('request cards move with the deck buttons and a blank reply jumps to the card holding the first blank',()=>{
  const a=appHarness();a.run('s='+JSON.stringify(campaignFixture())+';s.discovered=[];openCommission(3,0)');
- assert.equal(a.run('requestCard'),0);assert.match(a.app.innerHTML,/data-row="rabbit-place"/);
- a.run("act('request-card',{dataset:{value:'2'}})");assert.equal(a.run('requestCard'),2);assert.match(a.app.innerHTML,/data-row="duck-place"/);
+ assert.equal(a.run('requestCard'),0);assert.match(a.app.innerHTML,/data-broadcast-animal="rabbit"/);
+ a.run("act('request-card',{dataset:{value:'2'}})");assert.equal(a.run('requestCard'),2);assert.match(a.app.innerHTML,/data-broadcast-animal="duck"/);
  a.run("act('request-card',{dataset:{value:'9'}})");assert.equal(a.run('requestCard'),2);
  a.run("for(const r of missionRows(s,3,0))chooseCommission(s,3,0,r.key,r.answer);for(const r of missionRows(s,3,1))if(r.key!=='butterfly-life')chooseCommission(s,3,1,r.key,r.answer);requestCard=0;act('commission-submit',{dataset:{}})");
- assert.equal(a.run('screen'),'commission');assert.equal(a.run('requestCard'),3);assert.match(a.app.innerHTML,/data-row="butterfly-life"/);assert.match(a.run('feedback.text'),/나비 · 움직임/);
- assert.match(a.app.innerHTML,/class="record-row[^\"]*\bretry\b[^\"]*" data-row="butterfly-life"/);
+ assert.equal(a.run('screen'),'commission');assert.equal(a.run('requestCard'),3);assert.match(a.app.innerHTML,/data-broadcast-animal="butterfly"/);assert.match(a.run('feedback.text'),/나비 · 움직임/);
+ // Item 6: the missing movement points at the body-part row of the path, where the movement now comes from.
+ assert.match(a.app.innerHTML,/class="cast-row retry" data-row="butterfly-life"/);
 });
 
 
@@ -764,4 +765,16 @@ test('after the card-collection jingle the finale skips its victory jingle and h
  a.emit('map-finale',{detail:{open:false}});assert.equal(a.music.at(-1),'village');
  a.run("collectionJingleAt=clock()-COLLECTION_JINGLE_MS-1");a.emit('map-finale',{detail:{open:true}});
  assert.equal(a.music.at(-1),'finale','once the jingle is over the song starts at once');assert.deepEqual(a.ducks,[]);
+});
+
+test('a broadcast card is answered by one run along the path; a wrong part stalls and points where to look (item 6)',()=>{
+ const a=appHarness();a.run('s='+JSON.stringify(campaignFixture())+';s.discovered=[];openCommission(3,0)');
+ assert.match(a.app.innerHTML,/data-broadcast-animal="rabbit"/);
+ a.run("act('cast-place',{dataset:{value:'forest'}});act('cast-part',{dataset:{value:'fin'}});act('cast-go',{dataset:{}})");
+ assert.match(a.app.innerHTML,/cast-animal stuck/);assert.equal(a.run('feedback.good'),false);assert.doesNotMatch(a.run('feedback.text'),/긴 뒷다리/);
+ assert.equal(a.run("requestDraft(s,3,0).answers['rabbit-life']"),'swim','the paired movement follows the part held');
+ a.run("act('cast-part',{dataset:{value:'leg'}});act('cast-go',{dataset:{}})");
+ assert.match(a.app.innerHTML,/cast-animal go/);
+ assert.deepEqual(['rabbit-place','rabbit-body','rabbit-life'].map(k=>a.run(`requestDraft(s,3,0).answers['${k}']`)),['forest','leg','jump']);
+ a.run("act('cast-place',{dataset:{value:'nowhere'}})");assert.equal(a.run('cast.place'),'forest','an unknown path is ignored');
 });

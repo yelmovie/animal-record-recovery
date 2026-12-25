@@ -2,7 +2,7 @@ import {shuffled} from './choice-order.js';
 import {broadcastAudioControl} from './broadcast-audio.js';
 import {COMMISSIONS,SORT_KEYS,RETEST,commission,campaignDraft,campaignDone,campaignOpen,missionRows,designProblem,restoredPlaces,requestCount,requestParts,requestCards,requestDraft,explorationAnswers,pairedOptions,cardReady,cardDone,cardProgress,firstOpenCard} from './campaign.js';
 import {STAGES,ANIMALS,OBSERVATIONS,CRITERIA,HABITATS,DISCOVERIES,reportDesigns,PROBLEMS,isStageOpen,rowFirstTries,FIRST_SORT,FIRST_SORT_ANIMALS,firstSortDone} from './expedition.js';
-import {animal,art,mori,icon,btn,workshopArrow,esc,villageURL,withParticle} from './presentation.js';
+import {animal,art,mori,icon,btn,choice,sprite,workshopArrow,esc,villageURL,withParticle} from './presentation.js';
 import {experimentDiagram} from './inquiry-views.js';
 import {studioArtwork} from './studio-views.js';
 import {conceptButton} from './concept-video.js';
@@ -109,6 +109,21 @@ function broadcastResult(c,d,done,withAudio=true,stamp=''){return `<aside class=
 const tryStamp=(s,stage,c)=>{const t=rowFirstTries(s,stage,c);return t.known?` · ★ ${t.first}/${t.total}`:'';};
 function cardResult(c,d,challenge,stamp=''){const done=c.rows.every(r=>d.answers[r.key]);if(c.kind==='broadcast')return broadcastResult(c,d,done,true,stamp);return `<aside class="card-result ${done?'complete':''} kind-${c.kind}" aria-live="polite"><h3>${icon(c.kind==='broadcast'?'sound':'book')} ${challenge&&c.kind==='repair'?'고친 문장':RESULT_TITLES[c.kind]}</h3>${c.animal&&ANIMALS[c.animal]?`<div class="card-result-animal">${animal(c.animal)}<b>${ANIMALS[c.animal].name}</b></div>`:''}<ol>${c.rows.map(r=>{const o=r.options.find(o=>o[0]===d.answers[r.key]);return `<li class="${o?'filled':''}"><small>${esc(short(r.label))}</small>${o?(ANIMALS[o[0]]&&!r.animal?animal(o[0]):'')+'<b>'+esc(o[1])+'</b>':'<b class="blank">빈칸</b>'}</li>`;}).join('')}</ol><p class="card-stamp">${done?icon('check')+' 선택한 설명을 기록했어'+stamp:'고를 때마다 여기에 채워져'}</p></aside>`;}
 function cardName(s,stage,cards,c){const same=cards.filter(x=>x.part===c.part);if(same.length===1)return requestMission(s,stage,c.part).title;if(c.animal&&ANIMALS[c.animal])return ANIMALS[c.animal].name;if(c.kind==='return')return '기록 '+(cards.filter(x=>x.kind==='return').indexOf(c)+1);return '같은 점';}
+// Item 6 (2026-12-25): the learner becomes the animal and crosses one stretch of the broadcast path. The path picked is
+// the 사는 곳 answer, the body part picked gives 움직이는 방법 through the existing pairing, so one run answers the three
+// rows; scoring stays the rows' own. Scenes are the habitat and dome pictures, not the relay's paths.
+const castPic=name=>new URL(`../assets/relay/${name}.webp`,import.meta.url).href;
+const CAST_SCENES={forest:()=>sprite('biomes',0,0,'cast-biome','숲과 들'),pond:()=>sprite('biomes',1,0,'cast-biome','연못과 물가'),sea:()=>`<img src="${castPic('backdrop-coast')}" alt="바닷물">`,flowers:()=>`<img src="${castPic('backdrop-forest')}" alt="꽃이 핀 풀밭">`,ice:()=>`<img src="${motionVideoURL('penguin','webp')}" alt="얼음과 차가운 바다">`,dry:()=>`<img src="${motionVideoURL('camel','webp')}" alt="건조한 모래땅">`};
+function broadcastCast(c,d,v,known,linked,retry){
+ const [place,body]=c.rows,name=ANIMALS[c.animal].name,mine=v.cast?.animal===c.animal?v.cast:{};
+ // An older save may already hold a picked place or part; show it so the learner only fills what is missing.
+ const where=linked?known[place.key]:mine.place||d.answers[place.key]||'',part=mine.part||d.answers[body.key]||'',ran=Boolean(mine.ran),scene=CAST_SCENES[where];
+ const placeRetry=retry===place,partRetry=retry&&retry!==place;
+ return `<div class="cast-run">${where&&scene?`<div class="cast-scene">${scene()}<span class="cast-animal ${ran?(mine.ok?'go':'stuck'):''}">${animal(c.animal)}</span></div>`:''}
+  ${linked?`<p class="pace-evidence"><b>발견한 곳</b> · ${esc(place.options.find(o=>o[0]===where)?.[1]||'')}</p>`:`<fieldset class="cast-row ${placeRetry?'retry':''}" data-row="${place.key}"><legend><span>1</span> 어느 길로 갈까?</legend><div class="record-options cast-places">${shuffled('cast-place:'+c.animal,place.options).map(([value,label])=>btn(`${CAST_SCENES[value]?.()||''}<span>${esc(label)}</span>`,'cast-place',`choice cast-place-card ${where===value?'selected':''}`,`data-value="${value}" aria-pressed="${where===value}"`)).join('')}</div></fieldset>`}
+  <fieldset class="cast-row ${partRetry?'retry':''}" data-row="${partRetry?retry.key:body.key}"><legend><span>${linked?1:2}</span> 어느 몸 부분으로 갈까?</legend><div class="record-options">${shuffled('cast-part:'+c.animal,body.options).map(([value,label])=>choice(esc(label),'cast-part',value,part===value)).join('')}</div></fieldset>
+  <div class="cast-actions">${btn(withParticle(name,'이/가')+' 되어 지나가기 '+icon('arrow'),'cast-go','primary',where&&part?'':'disabled')}</div></div>`;
+}
 function broadcastCard(s,c,d,v){
  const name=ANIMALS[c.animal].name,photo=normalizeMotionPhoto(s.inquiry.motionPhotos?.[c.animal]);
  const chosen=c.rows.filter(r=>d.answers[r.key]).length,ready=chosen===c.rows.length;
@@ -124,8 +139,8 @@ function broadcastCard(s,c,d,v){
  const visual=photo?'<img class="broadcast-focus-photo" src="'+photo.dataURL+'" width="'+photo.width+'" height="'+photo.height+'" alt="내가 찍은 '+name+' 관찰 사진">':animal(c.animal);
  return `<div class="card-body broadcast-workspace" data-broadcast-animal="${c.animal}">
   <aside class="broadcast-subject"><div class="broadcast-subject-heading"><span>지금 소개할 동물</span><h3 id="broadcast-subject-name">${name}</h3></div><div class="broadcast-subject-visual">${visual}</div><p>${photo?'내가 찍은 사진을 자세히 살펴봐.':'동물의 모습을 자세히 살펴봐.'}</p><div class="broadcast-subject-progress" aria-label="${name} 설명 ${chosen}/${c.rows.length}개 선택">${c.rows.map((r,i)=>'<span class="'+(d.answers[r.key]?'picked':'')+'">'+(d.answers[r.key]?icon('check'):i+1)+' '+questions[i]+'</span>').join('')}</div></aside>
-  <section class="broadcast-selection" aria-labelledby="broadcast-selection-title"><header class="broadcast-selection-heading"><div><small>${name}의 설명만 골라 줘</small><h3 id="broadcast-selection-title">${linked?name+'의 방송 한 줄을 골라 봐':(current?'<span>'+(index+1)+'</span> ':icon('check'))+guide}</h3></div><b>${linked?(choicesReady?'✓':''):chosen+'/'+c.rows.length}</b></header><div class="card-questions">${readOnly?'':linked?`<p class="pace-evidence"><b>발견한 곳</b> · ${esc(place.options.find(o=>o[0]===known[place.key])[1])}</p><fieldset class="record-row broadcast-pairs ${retry?'retry':''}" data-row="${retry?.key||body.key}"><legend class="sr-only">어떤 몸의 부분을 써서 어떻게 움직일까?</legend><div class="record-options">${pairButtons}</div></fieldset>`:c.rows.map((r,i)=>rowView(r,d,i,{...v,focusRow:current?.key,subjectId:'broadcast-subject-name'},questions[i])).join('')}</div>
-  <p class="broadcast-next-step" role="status">${ready&&choicesReady&&!readOnly?'원고 완성! ‘방송 들어보기’로 들어 봐. 다 들으면 다음으로 이어져.'+btn('들었어, 다음으로 '+icon('arrow'),'broadcast-next','quiet broadcast-next'):ready?'설명이 맞으면 다음 동물로 이어져.':linked?'사진과 기록을 보고 맞는 연결 한 줄을 골라 줘.':'한 줄에 설명 하나씩 골라 줘.'}</p>
+  <section class="broadcast-selection" aria-labelledby="broadcast-selection-title"><header class="broadcast-selection-heading"><div><small>길과 몸 부분을 고르면 소개가 채워져</small><h3 id="broadcast-selection-title">${ready&&choicesReady?icon('check')+guide:withParticle(name,'이/가')+' 되어 방송 길을 지나가 봐'}</h3></div><b>${linked?(choicesReady?'✓':''):chosen+'/'+c.rows.length}</b></header><div class="card-questions">${readOnly?'':broadcastCast(c,d,v,known,linked,retry)}</div>
+  <p class="broadcast-next-step" role="status">${ready&&choicesReady&&!readOnly?'원고 완성! ‘방송 들어보기’로 들어 봐. 다 들으면 다음으로 이어져.'+btn('들었어, 다음으로 '+icon('arrow'),'broadcast-next','quiet broadcast-next'):ready?'설명이 맞으면 다음 동물로 이어져.':'길과 몸 부분을 고르고 지나가 봐.'}</p>
   ${(!linked||choicesReady)?broadcastAudioControl(c.rows,d,broadcastScript(c.rows,d)):''}<details class="broadcast-script-preview"><summary>${icon('sound')} 내가 만든 방송 원고 보기</summary>${broadcastResult(c,d,ready,false)}</details></section></div>`;
 }
 function specialBroadcastEvidence(){

@@ -7,12 +7,14 @@ import {commissionView,broadcastScript,galleryView} from '../src/campaign-views.
 const legacy=()=>{const s=campaignFixture();s.discovered=[];s.inquiry.motion={};s.links={frog:{},crab:{}};s.sorts[0]={};return s;};
 const fill=(s,stage,index,skip=[])=>{for(const r of missionRows(s,stage,index))if(!skip.includes(r.key))chooseCommission(s,stage,index,r.key,r.answer);};
 
-test('broadcast focus follows the first missing explanation without grading a draft or changing its subject',()=>{
+test('a broadcast card is one path run: pick the path and the body part, a draft is kept but never graded (item 6)',()=>{
  const s=legacy();let html=commissionView(s,{stage:3,requestCard:1});
- assert.match(html,/data-broadcast-animal="marine"/);assert.match(html,/바다 물고기는 어디에 살까/);
- assert.match(html,/is-current" data-row="marine-place"/);assert.doesNotMatch(html,/broadcast-continue/);
+ assert.match(html,/data-broadcast-animal="marine"/);assert.match(html,/바다 물고기가 되어 방송 길을 지나가 봐/);
+ assert.equal((html.match(/data-action="cast-place"/g)||[]).length,3);assert.equal((html.match(/data-action="cast-part"/g)||[]).length,3);
+ assert.match(html,/data-action="cast-go"[^>]*disabled/);assert.doesNotMatch(html,/broadcast-continue|data-action="commission-choice"/);
+ assert.doesNotMatch(html,/<img[^>]+alt="[^"]*\.(webp|mp4)/,'path pictures carry readable names');
  chooseCommission(s,3,0,'marine-place','forest');html=commissionView(s,{stage:3,requestCard:1});
- assert.match(html,/is-current" data-row="marine-body"/);assert.match(html,/data-value="forest" aria-pressed="true"/);
+ assert.match(html,/data-value="forest" aria-pressed="true"/);assert.match(html,/class="cast-scene"/);
  assert.doesNotMatch(html,/맞았어|정답이야/);
 });
 
@@ -58,10 +60,10 @@ test('the request screen shows one card, overall progress and a jump list, never
  const s=legacy();chooseCommission(s,3,0,'rabbit-place','forest');
  const html=commissionView(s,{stage:3,commissionIndex:0,requestCard:0});
  assert.match(html,/1\/12/);assert.equal((html.match(/data-action="request-card"/g)||[]).length>=4,true);
- assert.match(html,/data-row="rabbit-place"/);assert.doesNotMatch(html,/data-row="duck-place"/);
+ assert.match(html,/data-row="rabbit-place"/);assert.doesNotMatch(html,/data-broadcast-animal="duck"/);
  // The broadcast script shows the learner's choice and blanks for the rest.
  assert.match(html,/card-result/);assert.match(html,/숲과 들/);assert.doesNotMatch(html.split('card-result')[1],/긴 뒷다리|땅을 박차고/);
- const later=commissionView(s,{stage:3,commissionIndex:0,requestCard:3});assert.match(later,/data-row="butterfly-life"/);
+ const later=commissionView(s,{stage:3,commissionIndex:0,requestCard:3});assert.match(later,/data-broadcast-animal="butterfly"/);
 });
 
 test('ecology scripts read as spoken field reports for all four selected animals',()=>{

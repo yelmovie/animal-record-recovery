@@ -11,7 +11,8 @@ test('new broadcasts reuse a witnessed location, grade one connected answer and 
  for(const [i,c] of cards.entries()){
   const [place,body,life]=c.rows;
   const html=commissionView(s,{stage:3,commissionIndex:c.part,requestCard:i});
-  assert.equal((html.match(/data-action="broadcast-pair"/g)||[]).length,3);
+  // Item 6: the witnessed place is the path; the learner picks only the body part and runs it.
+  assert.equal((html.match(/data-action="cast-part"/g)||[]).length,3);assert.doesNotMatch(html,/data-action="cast-place"/);
   assert.doesNotMatch(html,/data-row="[^"]+-place"/);
   assert.equal(chooseCommission(s,3,c.part,place.key,place.answer),false,'observed place is not a new response');
   const options=pairedOptions(body,life);

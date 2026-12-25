@@ -25,7 +25,7 @@ import {can3d,mount3d,disable3d,warm3d} from './view3d.js';
 import {partOptions,partPower,crossedLinks,linkDone,stuckReason,tryCourse} from './link-course.js';
 import {RELAY_SECTIONS,relayAnimals,relayCheck,relayCross,relayNext} from './relay.js';
 import {RELAY_TITLE} from './relay-views.js';
-import {COMMISSIONS,ensureCampaign,campaignDraft,requestDraft,pairedOptions,campaignDone,campaignReady,campaignOpen,chooseCommission,claimCommission,claimRequest,campaignHint,runCommissionTrial,restoredPlaces,campaignReport,requestParts,requestCards,cardReady,requestGap,firstOpenCard} from './campaign.js';
+import {COMMISSIONS,ensureCampaign,campaignDraft,requestDraft,explorationAnswers,pairedOptions,campaignDone,campaignReady,campaignOpen,chooseCommission,claimCommission,claimRequest,campaignHint,runCommissionTrial,restoredPlaces,campaignReport,requestParts,requestCards,cardReady,requestGap,firstOpenCard} from './campaign.js';
 
 export function openFromLanding(action){
 const app=document.querySelector('#app'),dialog=document.querySelector('#dialog'),navigation=createNavigation();
@@ -38,7 +38,7 @@ ensureCampaign(s);
 let studentSnapshot=null,autoRun=null,activityTimer=null;
 // relook identifies the observation that needs a reminder after an incorrect choice.
 let clearNpcVoice=null,completionTimer=null,completionRoute=null,pendingRestoration=null;
-let compareFocus={},relayConclusion='',linkTry=null,swimTest=null,relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
+let compareFocus={},relayConclusion='',linkTry=null,swimTest=null,cast=null,relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
 const failedMotionVideos=new Set();
 let screen='home',stage=s.stage,step=s.step[stage]||0,selectedStage=stage,feedback=null,map=null,arrived=true,activeHabitat='forest',zoom=false,labSummary=false,focusIndex=0,clueIndex=0,motionPhase=0,motionPlaying=false,motionSlow=false,motionRAF=null,motionTime=0,lensPointer=null,sketching=false,stroke=null,report=null,restoredFlash=null,picked=null,viewer=null,tilt=false,questOpen=false,autoEnter=false;
 let mapOverview=restoredPlaces(s).length===STAGES.length,mapPan=false;
@@ -49,7 +49,7 @@ let relay=null;
 // Broadcast cards heard (or skipped) this visit: a finished script waits for its broadcast before the next card opens.
 const heardBroadcasts=new Set(),broadcastKey=card=>[stage,card.part,card.animal||card.rows.map(r=>r.key).join('+')].join(':');
 const round=()=>Math.floor(step/2);
-const view=()=>({swimTest,linkTry,relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
+const view=()=>({cast,swimTest,linkTry,relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
 function save(){
   s.stage=stage;s.step[stage]=step;
   if(studentSnapshot){const status=document.querySelector('.save-label');if(status)status.textContent='교사용 미리보기 · 학생 기록 보존 중';return;}
@@ -896,6 +896,13 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'criterion':if(round()===1&&s.criteria[1]!==value){s.sorts[1]={};s.inquiry.reclass[1]={prediction:'',revealed:false};s.inquiry.verify[1].checked='';}s.criteria[round()]=value;feedback=null;render();break;
     case 'habitat':{stopMotion();if(Object.hasOwn(HABITATS,id)||Object.hasOwn(DOME_ZONES,id))activeHabitat=id;const d=DISCOVERIES.slice(step*3,step*3+3).find(x=>x.habitat===id);if(d&&!s.discovered.includes(d.id))s.discovered.push(d.id);if(DOME_ZONES[id])looked.add(id);feedback=null;render();break;}
     case 'discover':{const d=DISCOVERIES.find(x=>x.id===id);if(!d)return;if(!s.discovered.includes(id))s.discovered.push(id);feedback=null;render();break;}
+    // Item 6: the broadcast run. The path and part picked are turned into the three existing row answers.
+    case 'cast-place':case 'cast-part':{const card=screen==='commission'?requestCards(s,stage,requestParts(stage,commissionIndex))[requestCard]:null;if(card?.kind!=='broadcast'||!card.animal||campaignDone(s,stage,card.part))break;const row=card.rows[action==='cast-place'?0:1];if(!row.options.some(o=>o[0]===value))break;
+      cast={...(cast?.animal===card.animal?cast:{animal:card.animal,part:requestDraft(s,stage,card.part).answers[card.rows[1].key]}),[action==='cast-place'?'place':'part']:value,ran:false};feedback=null;render();break;}
+    case 'cast-go':{const card=screen==='commission'?requestCards(s,stage,requestParts(stage,commissionIndex))[requestCard]:null;if(card?.kind!=='broadcast'||!card.animal||campaignDone(s,stage,card.part))break;if(cast?.animal!==card.animal)cast={animal:card.animal,part:requestDraft(s,stage,card.part).answers[card.rows[1].key]};if(!cast.part)break;
+      const [place,body,life]=card.rows,known=explorationAnswers(s,stage,card.part),draft=requestDraft(s,stage,card.part),where=known[place.key]||cast.place||draft.answers[place.key],move=pairedOptions(body,life).find(([p])=>p[0]===cast.part)?.[1][0];if(!where||!move)break;
+      if(!Object.hasOwn(known,place.key))chooseCommission(s,stage,card.part,place.key,where);chooseCommission(s,stage,card.part,body.key,cast.part);chooseCommission(s,stage,card.part,life.key,move);
+      cast={...cast,place:where,ran:true,ok:where===place.answer&&cast.part===body.answer};feedback=null;render();progressRequest();break;}
     case 'swim-continue':if(screen==='mission'&&stage===5&&step===0&&swimTest?.crossed){swimTest.go=true;advance();}break;
     case 'swim-retry':if(screen==='mission'&&stage===5&&step===0&&swimTest){swimTest.open=false;repairingWorkshop=true;say(swimTest.why||'부품을 다시 살펴봐.',false,['design:part']);}break;
     case 'link-part':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||linkDone(id,s.links[id])||!partOptions(id).some(o=>o.value===value))break;s.links[id].body=value;linkTry=null;feedback=null;render();break;}
