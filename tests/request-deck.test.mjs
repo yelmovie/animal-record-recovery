@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {campaignFixture} from './fixtures/campaign-state.mjs';
-import {campaignDraft,missionRows,chooseCommission,requestParts,requestCards,cardProgress,requestGap,claimRequest} from '../src/campaign.js';
+import {campaignDraft,missionRows,chooseCommission,requestParts,requestCards,cardProgress,requestGap,claimRequest,explorationAnswers,campaignDone} from '../src/campaign.js';
 import {commissionView,broadcastScript,galleryView} from '../src/campaign-views.js';
 
 const legacy=()=>{const s=campaignFixture();s.discovered=[];s.inquiry.motion={};s.links={frog:{},crab:{}};s.sorts[0]={};return s;};
@@ -37,7 +37,9 @@ test('every request and challenge is split into cards that keep all rows exactly
  const s=legacy();
  for(let stage=1;stage<=5;stage++)for(const index of [0,2]){const parts=requestParts(stage,index),cards=requestCards(s,stage,parts);
   assert.ok(cards.length>=1);
-  for(const i of parts)assert.deepEqual(cards.filter(c=>c.part===i).flatMap(c=>c.rows.map(r=>r.key)),missionRows(s,stage,i).map(r=>r.key));
+  // A part the exploration records answer completely has no card (stage 1 request 2, stage 2 request 1).
+  for(const i of parts){const known=explorationAnswers(s,stage,i),skip=!campaignDone(s,stage,i)&&missionRows(s,stage,i).every(r=>Object.hasOwn(known,r.key));
+   assert.deepEqual(cards.filter(c=>c.part===i).flatMap(c=>c.rows.map(r=>r.key)),skip?[]:missionRows(s,stage,i).map(r=>r.key));}
  }
  assert.deepEqual(requestCards(s,4,[0]).map(c=>c.rows.map(r=>r.key)),[['a','a-place'],['b','b-life']]);
  assert.deepEqual(requestParts(5,0),[1,0]);

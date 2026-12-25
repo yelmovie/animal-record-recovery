@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {campaignFixture} from './fixtures/campaign-state.mjs';
 import {freshExpedition,restoreExpedition,isStageOpen,availableTools,PROBLEMS} from '../src/expedition.js';
-import {COMMISSIONS,RETEST,freshCampaign,claimRequest,requestCount,ensureCampaign,campaignDraft,missionRows,chooseCommission,claimCommission,campaignReady,campaignOpen,campaignDone,restoredPlaces,commissionCount,runCommissionTrial,campaignReport} from '../src/campaign.js';
+import {COMMISSIONS,RETEST,freshCampaign,claimRequest,requestCount,ensureCampaign,campaignDraft,missionRows,chooseCommission,claimCommission,campaignReady,campaignOpen,campaignDone,restoredPlaces,commissionCount,runCommissionTrial,campaignReport,explorationAnswers,requestCards,requestParts} from '../src/campaign.js';
 import {commissionView,galleryView,commissionLetter,requestMission} from '../src/campaign-views.js';
 function solve(s,stage,index){
  const d=campaignDraft(s,stage,index);if(stage===2&&index===1)chooseCommission(s,stage,index,'criterion','six');
@@ -22,8 +22,8 @@ test('all ten commissions and five optional challenges can be completed; replay 
  assert.equal(commissionCount(s),10);assert.equal(Object.keys(s.campaign.records).length,15);assert.equal(s.activities.length,25);assert.deepEqual(restoredPlaces(s),[1,2,3,4,5]);assert.match(campaignReport(s).join('\n'),/중간 면/);
 });
 test('current saves retain drafts, validated awards, tool use and archived evidence after replay edits',()=>{
- const s=campaignFixture();solve(s,1,0);campaignDraft(s,1,0).usedTool=true;claimCommission(s,1,0);chooseCommission(s,1,0,'frog-label','shell');chooseCommission(s,1,1,'duck','feather');
- const out=restoreExpedition(JSON.stringify(s));assert.equal(out.campaign.drafts['1-0'].answers['frog-label'],'shell');assert.equal(out.campaign.records['1-0'].answers['frog-label'],'bare');assert.equal(out.campaign.records['1-0'].usedTool,true);assert.equal(out.campaign.drafts['1-1'].answers.duck,'feather');assert.equal(campaignDone(out,1,0),true);assert.equal(campaignDone(out,1,1),false);
+ const s=campaignFixture();s.observed=s.observed.filter(id=>id!=='duck-wing');solve(s,1,0);campaignDraft(s,1,0).usedTool=true;claimCommission(s,1,0);chooseCommission(s,1,0,'crab-label','four');chooseCommission(s,1,1,'duck','feather');
+ const out=restoreExpedition(JSON.stringify(s));assert.equal(out.campaign.drafts['1-0'].answers['crab-label'],'four');assert.equal(out.campaign.records['1-0'].answers['crab-label'],'claw');assert.equal(out.campaign.records['1-0'].usedTool,true);assert.equal(out.campaign.drafts['1-1'].answers.duck,'feather');assert.equal(campaignDone(out,1,0),true);assert.equal(campaignDone(out,1,1),false);
 });
 test('old awarded places and tools stay available, while new commissions start unearned',()=>{
  const s=campaignFixture();delete s.campaign;const old=restoreExpedition(JSON.stringify(s));ensureCampaign(old);assert.deepEqual(restoredPlaces(old),[1,2,3,4,5]);assert.equal(availableTools(old).length,5);assert.equal(commissionCount(old),0);assert.equal(campaignOpen(old,1,1),true);
@@ -47,7 +47,7 @@ test('commission and gallery renderers escape learner names and expose keyboard 
 
 test('one reply validates both parts before awarding either, then survives reload without duplicate credit',()=>{
  for(let stage=1;stage<=5;stage++){
-  const s=campaignFixture();solve(s,stage,0);
+  const s=campaignFixture();s.observed=s.observed.filter(id=>id!=='duck-wing');solve(s,stage,0);
   assert.equal(claimRequest(s,stage).ok,false);assert.equal(campaignDone(s,stage,0),false);
   solve(s,stage,1);assert.deepEqual(claimRequest(s,stage),{ok:true,fresh:true,restored:true});
   const out=restoreExpedition(JSON.stringify(s));assert.equal(requestCount(out),1);assert.equal(campaignDone(out,stage,0),true);assert.equal(campaignDone(out,stage,1),true);
@@ -110,4 +110,14 @@ test('museum placards show home and general facts instead of the practice proof 
  assert.doesNotMatch(room,/이 설명을 확인한 부분/);
  assert.match(room,/사는 곳<\/b>논, 연못, 냇가/);
  assert.match(room,/museum-case/);
+});
+
+test('stage 1 requests skip what the forest records already answer, and still award both parts on one reply',()=>{
+ const s=campaignFixture();
+ assert.deepEqual(explorationAnswers(s,1,1),{duck:'feather',rabbit:'fur',same:'legs'});
+ assert.deepEqual(explorationAnswers(s,1,0),{'frog-label':'bare','frog-proof':'skin'});
+ const cards=requestCards(s,1,requestParts(1,0));assert.deepEqual(cards.map(c=>c.part),[0,0],'the second request card is skipped as a whole');
+ const asked=cards.flatMap(c=>c.rows).filter(r=>!Object.hasOwn(explorationAnswers(s,1,0),r.key)).length;assert.equal(asked,2,'only the crab rows are left to pick');
+ solve(s,1,0);assert.deepEqual(claimRequest(s,1),{ok:true,fresh:true,restored:true});assert.equal(campaignDone(s,1,1),true);
+ const fresh=campaignFixture();fresh.observed=[];fresh.compares[1]={};assert.deepEqual(explorationAnswers(fresh,1,1),{});
 });

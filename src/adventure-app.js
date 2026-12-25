@@ -12,7 +12,7 @@ import {conceptView,createConceptPlayer} from './concept-video.js';
 import {replayItem,replayUnlocked,LAB_CONCEPT} from './concepts.js';
 import {normalizeExperiment,normalizeMotionPhoto,workshopDesignNext,frameAt,MOTIONS,MOTION_KEY_FRAME} from './inquiry.js';
 import {motionPhotoResult,motionGuide,motionDiagram,motionCaption,anatomy} from './inquiry-views.js';
-import {LINKS,linkAnimal,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries,FIRST_SORT,FIRST_REASON_MAX,firstSortDone,firstSortStep,chooseFirstCriterion,placeFirstSort,claimFirstSort} from './expedition.js';
+import {LINKS,linkAnimal,COMPARE_FOCUS,compareDone,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries,FIRST_SORT,FIRST_REASON_MAX,firstSortDone,firstSortStep,chooseFirstCriterion,placeFirstSort,claimFirstSort} from './expedition.js';
 import {art,mori,icon,btn,esc,withParticle,toolArt,workshopArrow} from './presentation.js';
 import {header,page,questPanel,mapTip,settingsContent,notebookContent,toolContent,commissionLetter,investigationNext,hasSound} from './shell-views.js';
 import {mountNpcVoice,npcDialogue} from './npc-dialogue.js';
@@ -38,7 +38,7 @@ ensureCampaign(s);
 let studentSnapshot=null,autoRun=null,activityTimer=null;
 // relook identifies the observation that needs a reminder after an incorrect choice.
 let clearNpcVoice=null,completionTimer=null,completionRoute=null,pendingRestoration=null;
-let relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
+let compareFocus={},relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
 const failedMotionVideos=new Set();
 let screen='home',stage=s.stage,step=s.step[stage]||0,selectedStage=stage,feedback=null,map=null,arrived=true,activeHabitat='forest',zoom=false,labSummary=false,focusIndex=0,clueIndex=0,motionPhase=0,motionPlaying=false,motionSlow=false,motionRAF=null,motionTime=0,lensPointer=null,sketching=false,stroke=null,report=null,restoredFlash=null,picked=null,viewer=null,tilt=false,questOpen=false,autoEnter=false;
 let mapOverview=restoredPlaces(s).length===STAGES.length,mapPan=false;
@@ -49,7 +49,7 @@ let relay=null;
 // Broadcast cards heard (or skipped) this visit: a finished script waits for its broadcast before the next card opens.
 const heardBroadcasts=new Set(),broadcastKey=card=>[stage,card.part,card.animal||card.rows.map(r=>r.key).join('+')].join(':');
 const round=()=>Math.floor(step/2);
-const view=()=>({relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
+const view=()=>({compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
 function save(){
   s.stage=stage;s.step[stage]=step;
   if(studentSnapshot){const status=document.querySelector('.save-label');if(status)status.textContent='교사용 미리보기 · 학생 기록 보존 중';return;}
@@ -502,7 +502,7 @@ function continueForest(){
   if(screen!=='mission'||stage!==1||dialog.open)return;
   feedback=null;
   if(step%2===0&&nextObservation(s,round())){focusForestObservation();render();}
-  else if(step%2===1&&COMPARES[round()].some(q=>s.compares[round()][q.key]!==`${q.key}-${q.answer}`))render();
+  else if(step%2===1&&!compareDone(s,round()))render();
   else if(firstSortHolds())render();
   else advance();
   document.querySelector('#main')?.focus({preventScroll:true});
@@ -842,6 +842,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'scan-use-image':if(screen==='mission'&&(stage===1&&step%2===0||stage===3&&step<2))fail3d();break;
     case 'scan-reset':viewer?.call('reset');break;
     case 'dome-tilt':toggleTilt(el);break;
+    case 'compare-focus':if(screen==='mission'&&stage===1&&step%2===1&&COMPARE_FOCUS[round()]&&!compareDone(s,round())){compareFocus[round()]=['common','difference'].includes(value)?value:'';feedback=null;render();}break;
     case 'compare-answer':{
       if(screen!=='mission'||stage!==1||step%2!==1)return;
       const question=COMPARES[round()].find(q=>q.key===key),answers=s.compares[round()];

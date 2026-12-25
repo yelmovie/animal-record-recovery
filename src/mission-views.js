@@ -2,7 +2,7 @@ import {shuffled} from './choice-order.js';
 import {flashlightCaseView} from './flashlight.js';
 import {anatomy,sourceView,motionView} from './inquiry-views.js';
 import {motionVideoURL} from './motion-video.js';
-import {SCAN_3D,ANIMALS,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,COMPARES,FIRST_SORT,FIRST_SORT_ANIMALS,FIRST_REASON_MAX,firstSortStep,firstSortDone,observeTry,SORT_ANIMALS,HABITATS,DOME_ZONES,DISCOVERIES,LINKS,linkAnimal,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,CRITERIA,OWN_CRITERIA,OPINION_CRITERIA,OBSERVABLE,CAUSES,researcherAnswers,disagreements,testDesign,discoveryCaption,domeCaption} from './expedition.js';
+import {SCAN_3D,ANIMALS,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,COMPARES,COMPARE_FOCUS,compareDone,FIRST_SORT,FIRST_SORT_ANIMALS,FIRST_REASON_MAX,firstSortStep,firstSortDone,observeTry,SORT_ANIMALS,HABITATS,DOME_ZONES,DISCOVERIES,LINKS,linkAnimal,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,CRITERIA,OWN_CRITERIA,OPINION_CRITERIA,OBSERVABLE,CAUSES,researcherAnswers,disagreements,testDesign,discoveryCaption,domeCaption} from './expedition.js';
 import {art,animal,icon,sprite,btn,choice,esc,off,withParticle} from './presentation.js';
 import {assetURL,workshopSprite,swimArtwork} from './assets.js';
 import {studioView} from './studio-views.js';
@@ -47,17 +47,19 @@ function observeView(s,v){
  const pair=OBSERVE_PAIRS[v.round];
  if(v.step%2===1){
    const questions=COMPARES[v.round],answers=s.compares[v.round];
-   const question=questions.find(q=>q.key===v.feedback?.answeredCompare)||questions.find(q=>answers[q.key]!==`${q.key}-${q.answer}`);
-   const done=questions.filter(q=>answers[q.key]===`${q.key}-${q.answer}`).length;
+   const focus=COMPARE_FOCUS[v.round],finished=compareDone(s,v.round),need=focus?1:2;
+   const question=questions.find(q=>q.key===v.feedback?.answeredCompare)||(finished?null:focus?questions.find(q=>q.key===v.compareFocus):questions.find(q=>answers[q.key]!==`${q.key}-${q.answer}`));
+   const done=Math.min(need,questions.filter(q=>answers[q.key]===`${q.key}-${q.answer}`).length);
    const photos=pair.map(id=>`<figure>${animal(id)}<figcaption>${ANIMALS[id].name}</figcaption></figure>`).join('');
-   let content=`<h2>같은 점과 다른 점을 찾았어!</h2><ul class="forest-comparison-record">${questions.map(q=>`<li><b>${q.key==='common'?'같은 점':'다른 점'}</b> ${q.options.find(([value])=>value===q.answer)[1]}${TRY_LABEL[s.firstTries?.[`compare:${v.round}:${q.key}`]]?' '+TRY_LABEL[s.firstTries[`compare:${v.round}:${q.key}`]]:''}</li>`).join('')}${v.round===0&&firstSortDone(s)?`<li><b>내 기준</b> ${FIRST_SORT[s.firstSort.criterion].word} · ${esc(s.firstSort.reason)}</li>`:''}</ul>`;
+   let content=`<h2>같은 점과 다른 점을 찾았어!</h2><ul class="forest-comparison-record">${questions.filter(q=>answers[q.key]===`${q.key}-${q.answer}`).map(q=>`<li><b>${q.key==='common'?'같은 점':'다른 점'}</b> ${q.options.find(([value])=>value===q.answer)[1]}${TRY_LABEL[s.firstTries?.[`compare:${v.round}:${q.key}`]]?' '+TRY_LABEL[s.firstTries[`compare:${v.round}:${q.key}`]]:''}</li>`).join('')}${v.round===0&&firstSortDone(s)?`<li><b>내 기준</b> ${FIRST_SORT[s.firstSort.criterion].word} · ${esc(s.firstSort.reason)}</li>`:''}</ul>`;
    const mine=!question&&v.round===0&&!firstSortDone(s);if(mine)content=firstSortView(s,v);
+   if(!question&&focus&&!finished)content=`<h2>무엇을 견줘 볼까?</h2><p class="compare-focus-note">하나만 골라 비교해.</p><div class="forest-compare-options">${focus.map(([key,label])=>choice(label,'compare-focus',key)).join('')}</div>`;
    if(question){
      const correct=answers[question.key]===`${question.key}-${question.answer}`;
      const options=shuffled(`compare:${v.round}:${question.key}`,question.options);
-     content=`<h2>${question.title}</h2><div class="forest-compare-options">${options.map(([value,label])=>choice(label,'compare-answer',`${question.key}-${value}`,answers[question.key]===`${question.key}-${value}`,`data-key="${question.key}" ${correct?'disabled':''}`,answers[question.key]===`${question.key}-${value}`?miss(v,'compare:'+question.key):'')).join('')}</div>${correct?`<p class="observe-done" role="status">${icon('check')} ${{first:'한 번에 찾았어!',helped:'다시 비교해서 찾았어!'}[s.firstTries?.[`compare:${v.round}:${question.key}`]]||'찾았어!'} 다음으로 이어 갈게.</p>`:''}`;
+     content=`<h2>${focus?focus.find(([k])=>k===question.key)[1].replace(' · ',' — '):question.title}</h2><div class="forest-compare-options">${options.map(([value,label])=>choice(label,'compare-answer',`${question.key}-${value}`,answers[question.key]===`${question.key}-${value}`,`data-key="${question.key}" ${correct?'disabled':''}`,answers[question.key]===`${question.key}-${value}`?miss(v,'compare:'+question.key):'')).join('')}</div>${correct?`<p class="observe-done" role="status">${icon('check')} ${{first:'한 번에 찾았어!',helped:'다시 비교해서 찾았어!'}[s.firstTries?.[`compare:${v.round}:${question.key}`]]||'찾았어!'} 다음으로 이어 갈게.</p>`:''}`;
    }
-   return `<div class="forest-compare"><div class="forest-compare-animals">${photos}</div><section class="forest-compare-question">${content}<p class="pair-status">${mine?'내 기준 정하기':`${done}/2 비교 완료`}</p></section></div>`;
+   return `<div class="forest-compare"><div class="forest-compare-animals">${photos}</div><section class="forest-compare-question">${content}<p class="pair-status">${mine?'내 기준 정하기':`${done}/${need} 비교 완료`}</p></section></div>`;
  }
  const id=pair.includes(s.activeAnimal)?s.activeAnimal:pair[0],list=OBSERVATIONS[id];
  const o=list[v.focusIndex??list.findIndex(x=>x.id===OBSERVE_REQUIRED[id])];

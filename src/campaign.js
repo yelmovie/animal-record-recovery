@@ -92,6 +92,9 @@ export function missionRows(s,stage,index,d=campaignDraft(s,stage,index)){
 // Reuse verified exploration records without inserting choices into editable drafts.
 const BROADCAST_PLACES={rabbit:['forest-rabbit','forest'],marine:['coast-marine','sea'],duck:['pond-duck','pond'],butterfly:['forest-butterfly','flowers']};
 export function explorationAnswers(s,stage,index){
+ // Item 5: stage 1 cards that the forest records already answer are skipped (crab legs stay: that look is optional).
+ if(stage===1&&index===0)return s.observed?.includes('frog-skin')?{'frog-label':'bare','frog-proof':'skin'}:{};
+ if(stage===1&&index===1)return Object.fromEntries([['duck','feather',s.observed?.includes('duck-wing')],['rabbit','fur',s.observed?.includes('rabbit-fur')],['same','legs',s.compares?.[1]?.common==='common-legs']].filter(x=>x[2]).map(([k,v])=>[k,v]));
  if(stage===2&&index===0&&s.activities?.includes('2-0')&&s.sorts?.[0]?.hen==='yes'&&s.sorts[0].bat==='yes')return {reason:'wings'};
  if(stage===3&&index<2)return Object.fromEntries(Object.entries(BROADCAST_PLACES).flatMap(([id,[place,value]])=>
   s.discovered?.includes(place)&&s.inquiry?.motion?.[id]===MOTION_KEY_FRAME?[[id+'-place',value]]:[]));

@@ -234,7 +234,9 @@ test('extra dome animals open their own optional videos without changing the req
 });
 
 test('forest completion offers optional commissions whose reply atomically saves both records',()=>{
- const a=appHarness();a.run('s='+JSON.stringify(campaignFixture())+';stage=1;step=7;screen="mission";advance()');assert.equal(a.run('screen'),'reward');assert.equal(a.dialog.open,true);assert.match(a.app.innerHTML,/전시 설명판 더 만들어 보기 · 선택/);a.run("act('commission-open',{dataset:{id:'1'}})");assert.equal(a.dialog.open,true);
+ // Without the duck wing record the second card is not pre-answered, so both parts are still asked.
+ const fx=campaignFixture();fx.observed=fx.observed.filter(id=>id!=='duck-wing');
+ const a=appHarness();a.run('s='+JSON.stringify(fx)+';stage=1;step=7;screen="mission";advance()');assert.equal(a.run('screen'),'reward');assert.equal(a.dialog.open,true);assert.match(a.app.innerHTML,/전시 설명판 더 만들어 보기 · 선택/);a.run("act('commission-open',{dataset:{id:'1'}})");assert.equal(a.dialog.open,true);
  a.run("act('close-dialog',{dataset:{}})");assert.equal(a.dialog.open,false);assert.equal(a.run('screen'),'reward');
  a.run("act('commission-open',{dataset:{id:'1'}});act('commission-accept',{dataset:{id:'1'}})");assert.equal(a.run('screen'),'commission');assert.equal(a.dialog.open,false);
  for(const [key,value]of Object.entries({'frog-label':'bare','frog-proof':'skin','crab-label':'claw','crab-proof':'legs'}))a.run(`act('commission-choice',{dataset:${JSON.stringify({key,value,commissionIndex:'0'})}})`);
@@ -471,8 +473,8 @@ test('sound controls appear only in settings and narration is not installed',()=
 });
 
 
-test('normal forest answers auto-advance to restoration in exactly sixteen responses',()=>{
- const a=appHarness({clock:true});a.run('enter(1)');let answers=0;
+test('normal forest answers auto-advance to restoration in fourteen answers plus two focus picks',()=>{
+ const a=appHarness({clock:true});a.run('enter(1)');let answers=0,picks=0;
  for(const [round,pair] of model.OBSERVE_PAIRS.entries()){
   for(const animal of pair){
    assert.equal(a.run('s.activeAnimal'),animal);
@@ -480,15 +482,18 @@ test('normal forest answers auto-advance to restoration in exactly sixteen respo
    a.run(`act('observe',{dataset:{id:'${model.OBSERVE_REQUIRED[animal]}',value:'right'}})`);
    answers++;a.flushTimers();
   }
-  for(const q of model.COMPARES[round]){
+  // From the third pair the learner picks what to compare and answers that one question (item 5).
+  const asked=model.COMPARE_FOCUS[round]?[model.COMPARES[round][1]]:model.COMPARES[round];
+  if(model.COMPARE_FOCUS[round]){assert.match(a.app.innerHTML,/무엇을 견줘 볼까/);a.run(`act('compare-focus',{dataset:{value:'difference'}})`);picks++;}
+  for(const q of asked){
    a.run(`act('compare-answer',{dataset:{key:'${q.key}',value:'${q.key}-${q.answer}'}})`);
    answers++;a.flushTimers();
   }
   if(round===0){assert.equal(a.run('step'),1,'the forest waits for the learner’s own criterion');
    a.run(`act('first-criterion',{dataset:{value:'feet'}});act('first-sort',{dataset:{id:'frog',value:'yes'}});act('first-sort',{dataset:{id:'crab',value:'no'}});s.firstSort.reason='개구리만 물갈퀴가 있어서';act('first-reason-done',{dataset:{}})`);a.flushTimers();assert.equal(a.run('step'),2);}
  }
- assert.equal(answers,16);assert.equal(a.run('screen'),'reward');assert.equal(a.dialog.open,true);
- const saved=model.restoreExpedition(a.saved);assert.equal(saved.observed.length,8);assert.equal(saved.activities.length,8);assert.equal(saved.firstSort.done,true);assert.equal(model.forestAnswerCount(saved),16);
+ assert.equal(answers,14);assert.equal(picks,2);assert.equal(a.run('screen'),'reward');assert.equal(a.dialog.open,true);
+ const saved=model.restoreExpedition(a.saved);assert.equal(saved.observed.length,8);assert.equal(saved.activities.length,8);assert.equal(saved.firstSort.done,true);assert.equal(model.forestAnswerCount(saved),14);
  assert.deepEqual(campaign.restoredPlaces(saved),[1]);assert.deepEqual(saved.campaign.records,{});
 });
 
