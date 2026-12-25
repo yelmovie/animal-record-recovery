@@ -10,6 +10,10 @@ export const KEYS=['environment','body','life'],KEY_NAMES=['사는 곳','몸의 
 export const HALF=3.6,RADIUS=.45,START=-2.5,FINISH=30;
 const SPEED=3.4,WRONG=.12,PUSH=.55;
 export const COURSE={frog:{place:'연못 물길',push:'물에',verb:'헤엄쳐 보기'},crab:{place:'갯벌 모래길',push:'모래에',verb:'옆으로 걸어 보기'}};
+// 2026-12-25 (items 3, 6): body-part cards lead with a picture of the part; the words stay under it.
+export const PART_ART=['fin','leg','wing','web-duck','web-frog','claw','legs'];
+export const partArt=(animal,part)=>{const name=part==='web'?(['duck','marine'].includes(animal)?'web-duck':'web-frog'):PART_ART.includes(part)?part:'';return name?new URL(`../assets/adventure/parts/part-${name}.webp`,import.meta.url).href:'';};
+export const bodyPartCard=(animal,part,label)=>{const src=partArt(animal,part);return (src?`<img class="part-pic" src="${src}" alt="" width="96" height="96" loading="lazy">`:'')+label;};
 export const partOptions=animal=>(LINKS[animal]?.body||[]).map(([value,label])=>({value,label}));
 // 1 for the part the animal moves with, a weak push for any other part, nothing before a part is held.
 export const partPower=(animal,part)=>!part?0:part===LINKS[animal]?.answer[1]?1:WRONG;

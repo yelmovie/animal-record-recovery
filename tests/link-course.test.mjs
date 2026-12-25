@@ -39,3 +39,9 @@ test('the pond channel judges the swim shoe: how far depends on the part and spo
  }
  assert.ok(shares.size>=5,'different parts and spots get visibly different distances');
 });
+
+test('every body-part card has its picture file, and each animal card points at the right foot (2026-12-25)',async()=>{
+ const {PART_ART,partArt}=await import('../src/link-course.js');const {existsSync}=await import('node:fs');const {fileURLToPath}=await import('node:url');
+ for(const name of PART_ART)assert.ok(existsSync(fileURLToPath(new URL(`../assets/adventure/parts/part-${name}.webp`,import.meta.url))),name);
+ assert.match(partArt('duck','web'),/part-web-duck\.webp$/);assert.match(partArt('frog','web'),/part-web-frog\.webp$/);assert.equal(partArt('frog','nothing'),'');
+});

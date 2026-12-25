@@ -73,11 +73,13 @@
 @media (prefers-reduced-motion:reduce){#app #main .swim-shoe{animation:none}}
 /* Item 6 (2026-12-25): a broadcast card is one run along a path; the picked path is the scene and the animal crosses or stalls */
 .cast-run{display:grid;gap:10px}
-.cast-scene{position:relative;height:clamp(140px,22vh,210px);border-radius:14px;overflow:hidden;border:2px solid #4a3a22;background:#d8ecd0}
+.cast-scene{position:relative;height:clamp(96px,15vh,130px);border-radius:14px;overflow:hidden;border:2px solid #4a3a22;background:#d8ecd0}
 .cast-scene>img,.cast-scene>.sprite{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cast-animal{position:absolute;bottom:8%;left:6%;width:clamp(64px,22%,120px)}
+.cast-animal{position:absolute;bottom:6%;left:6%;width:clamp(56px,14%,96px)}
 .cast-animal img,.cast-animal svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 4px #0004)}
-.cast-animal.go{left:70%;transition:left 1.6s ease-out}
+.cast-animal.at-end{left:70%}
+.cast-animal.go{animation:cast-go 1.6s ease-out}
+@keyframes cast-go{from{left:6%}to{left:70%}}
 .cast-animal.stuck{left:20%;animation:link-stuck .5s ease-in-out 2}
 .cast-row{margin:0;padding:8px 10px;border:2px solid transparent;border-radius:12px}
 .cast-row.retry{border-color:#d98a2b;background:#fff6dc}
@@ -88,4 +90,23 @@
 #app .cast-place-card>img,#app .cast-place-card>.sprite{display:block;width:100%;height:64px;object-fit:cover;border-radius:8px}
 .cast-actions{display:flex;justify-content:center}
 #app .cast-actions .btn{min-height:56px;font-size:20px}
-@media (prefers-reduced-motion:reduce){.cast-animal.go{transition:none}.cast-animal.stuck{animation:none}}
+@media (prefers-reduced-motion:reduce){.cast-animal.go{animation:none}.cast-animal.stuck{animation:none}}
+/* 2026-12-25: body-part cards lead with a picture of the part (paths and frog/crab parts) */
+.part-pic{display:block;width:64px;height:64px;margin:0 auto 4px;object-fit:contain;pointer-events:none}
+#app .choice:has(.part-pic)>span{display:grid;justify-items:center;text-align:center;gap:2px}
+.link-run .part-pic{display:inline-block;width:44px;height:44px;margin:0 6px 0 0;vertical-align:middle}
+#app .link-run .choice:has(.part-pic)>span{display:flex;align-items:center;justify-items:start;text-align:left}
+/* the 3D head keeps only its title: the part cards sit right under it, and the bottom guide already says what to do */
+.link-run .link-run-head p{display:none}
+@media (max-width:1100px){#app #main .link-run .link-run-head h2{display:block}}
+/* the swim lane shows the learner's own shoe drawing; the spot labels belong to the bench, not the water */
+#app #main .swim-shoe .part-spot{display:none}
+#app #main .swim-shoe .assembly{width:100%}
+/* broadcast part cards sit in one compact row: picture left of the words, so the run button stays in view */
+.cast-run{gap:6px}
+.cast-row{padding:4px 8px}
+.cast-row .record-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cast-row .part-pic{display:inline-block;width:44px;height:44px;margin:0 6px 0 0;vertical-align:middle}
+#app .cast-row .choice:has(.part-pic)>span{display:flex;align-items:center;text-align:left}
+#app .cast-place-card>img{height:52px}
+#app .cast-place-card{min-height:84px}

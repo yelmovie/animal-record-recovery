@@ -157,7 +157,7 @@ test('finishing the workshop design shows its concept film once and lands on the
 test('a workshop design that does not fit stays on the design page and points at what to change',()=>{
  const a=appHarness();a.run("s.adminUnlocked=true;enter(5);act('design-choice',{dataset:{key:'feature',value:'web'}});act('design-part',{dataset:{key:'toe',value:'layer'}});s.designs[0].name='내 수영 오리발';act('advance',{dataset:{}})");
  // Item 4: a part that does not fit still swims, stops short, and the water says why (never the answer).
- assert.equal(a.run('step'),0);assert.equal(a.dialog.open,false);assert.match(a.app.innerHTML,/조금 가다 멈췄어\. 여러 겹은 물을 머금어/);assert.doesNotMatch(a.app.innerHTML,/swim-continue/);assert.ok(!a.run("s.activities.includes('5-1')"));
+ assert.equal(a.run('step'),0);assert.equal(a.dialog.open,false);assert.match(a.app.innerHTML,/조금 가다 멈췄어\. 여러 겹은 물을 머금어/);assert.doesNotMatch(a.app.innerHTML.split('swim-test')[1],/coat\.webp/,'the lane shows the shoe being built, not another product');assert.doesNotMatch(a.app.innerHTML,/swim-continue/);assert.ok(!a.run("s.activities.includes('5-1')"));
  a.run("act('swim-retry',{dataset:{}})");assert.equal(a.run('feedback.good'),false);assert.match(a.run('feedback.text'),/물을 뒤로 밀지 못해/);assert.doesNotMatch(a.app.innerHTML,/연못 물길 시험/);
  a.run("act('design-part',{dataset:{key:'toe',value:'wide'}});act('advance',{dataset:{}})");assert.equal(a.run('step'),0);assert.match(a.app.innerHTML,/<small>전<\/small>/);assert.match(a.app.innerHTML,/<small>후<\/small>/);
  a.run("act('swim-continue',{dataset:{}})");assert.equal(a.run('step'),2);
@@ -774,7 +774,7 @@ test('a broadcast card is answered by one run along the path; a wrong part stall
  assert.match(a.app.innerHTML,/cast-animal stuck/);assert.equal(a.run('feedback.good'),false);assert.doesNotMatch(a.run('feedback.text'),/긴 뒷다리/);
  assert.equal(a.run("requestDraft(s,3,0).answers['rabbit-life']"),'swim','the paired movement follows the part held');
  a.run("act('cast-part',{dataset:{value:'leg'}});act('cast-go',{dataset:{}})");
- assert.match(a.app.innerHTML,/cast-animal go/);
+ assert.match(a.app.innerHTML,/cast-animal at-end go/);assert.doesNotMatch(a.app.innerHTML,/data-action="cast-go"/,'a finished card keeps only the crossed path');
  assert.deepEqual(['rabbit-place','rabbit-body','rabbit-life'].map(k=>a.run(`requestDraft(s,3,0).answers['${k}']`)),['forest','leg','jump']);
  a.run("act('cast-place',{dataset:{value:'nowhere'}})");assert.equal(a.run('cast.place'),'forest','an unknown path is ignored');
 });
