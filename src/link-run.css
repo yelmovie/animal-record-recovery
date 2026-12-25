@@ -126,3 +126,22 @@
 #app #main .swim-shoe>.assembly>svg.assembly-art,#app #main .swim-shoe>svg.assembly-art{mix-blend-mode:multiply}
 #app #main .swim-shoe.ghost{opacity:1}
 #app #main .swim-shoe.ghost svg.assembly-art{opacity:.45}
+/* the found-place tag sits top right and the run stops short of it, so it never covers the animal; a duck paddles on the
+   water with the relay's swim strip, and a fish swims mid-water */
+.cast-where{left:auto;right:8px}
+.cast-animal{width:clamp(56px,12%,84px)}
+.cast-animal.at-end{left:50%}
+@keyframes cast-go{from{left:6%}to{left:50%}}
+.cast-swim{display:block;width:100%;aspect-ratio:1.902;background:var(--sheet) 0 0/400% 100% no-repeat;filter:drop-shadow(0 4px 4px #0004)}
+.cast-animal.go .cast-swim{animation:cast-paddle .55s steps(4) infinite}
+@keyframes cast-paddle{to{background-position-x:133.333%}}
+.cast-animal[data-animal=marine]{bottom:24%}
+@media (prefers-reduced-motion:reduce){.cast-animal.go .cast-swim{animation:none}}
+/* the strip draws the feet under the body: cut them at the water line and leave a ripple there, so the duck floats */
+.cast-swim{clip-path:inset(0 0 30% 0)}
+.cast-animal[data-animal=duck]{bottom:-6%}
+.cast-animal[data-animal=duck]:has(.cast-swim)::after{content:'';position:absolute;left:4%;right:10%;bottom:27%;height:6px;border-radius:50%;background:#ffffffa0}
+/* the commission page lays options out at 170px or wider; the path's three part cards always share one row instead
+   (long names wrap inside the card), so the run button stays in view */
+#app #main .cast-row .record-options{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+#app #main .cast-row .choice{min-width:0;white-space:normal;line-height:1.2}

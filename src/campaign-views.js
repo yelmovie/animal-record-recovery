@@ -114,17 +114,19 @@ function cardName(s,stage,cards,c){const same=cards.filter(x=>x.part===c.part);i
 // the 사는 곳 answer, the body part picked gives 움직이는 방법 through the existing pairing, so one run answers the three
 // rows; scoring stays the rows' own. Scenes are the habitat and dome pictures, not the relay's paths.
 const castPic=name=>new URL(`../assets/relay/${name}.webp`,import.meta.url).href;
-const CAST_SCENES={forest:()=>`<img src="${castPic('backdrop-forest')}" alt="숲과 들">`,pond:()=>`<img src="${new URL('../assets/adventure/pond-channel.webp',import.meta.url).href}" alt="연못과 물가">`,sea:()=>`<img src="${castPic('backdrop-coast')}" alt="바닷물" style="object-position:center 60%">`,flowers:()=>`<img src="${castPic('backdrop-pond')}" alt="꽃이 핀 풀밭">`,ice:()=>`<img src="${motionVideoURL('penguin','webp')}" alt="얼음과 차가운 바다">`,dry:()=>`<img src="${motionVideoURL('camel','webp')}" alt="건조한 모래땅">`};
+// A duck on water swims in the relay's swim strip (four frames, paddling while it moves) instead of standing.
+const castAnimal=(id,where)=>id==='duck'&&['pond','sea'].includes(where)?`<span class="cast-swim" role="img" aria-label="${esc(ANIMALS[id].name)}" style="--sheet:url('${castPic('sprite-duck')}')"></span>`:animal(id);
+const CAST_SCENES={forest:()=>`<img src="${castPic('backdrop-forest')}" alt="숲과 들">`,pond:()=>`<img src="${new URL('../assets/adventure/pond-channel.webp',import.meta.url).href}" alt="연못과 물가" style="object-position:center 40%">`,sea:()=>`<img src="${new URL('../assets/adventure/sea-under.webp',import.meta.url).href}" alt="바닷물 속">`,flowers:()=>`<img src="${castPic('backdrop-pond')}" alt="꽃이 핀 풀밭">`,ice:()=>`<img src="${motionVideoURL('penguin','webp')}" alt="얼음과 차가운 바다">`,dry:()=>`<img src="${motionVideoURL('camel','webp')}" alt="건조한 모래땅">`};
 function broadcastCast(c,d,v,known,linked,retry,finished){
  const [place,body]=c.rows,name=ANIMALS[c.animal].name,mine=v.cast?.animal===c.animal?v.cast:{};
  // An older save may already hold a picked place or part; show it so the learner only fills what is missing.
  const where=linked?known[place.key]:mine.place||d.answers[place.key]||'',part=mine.part||d.answers[body.key]||'',ran=Boolean(mine.ran),scene=CAST_SCENES[where];
  const placeRetry=retry===place,partRetry=retry&&retry!==place;
  // A finished card keeps only the crossed path, so the broadcast buttons below stay in view.
- if(finished)return `<div class="cast-run">${scene?`<div class="cast-scene">${scene()}<span class="cast-animal at-end ${mine.ran&&mine.ok?'go':''}">${animal(c.animal)}</span></div>`:''}</div>`;
+ if(finished)return `<div class="cast-run">${scene?`<div class="cast-scene">${scene()}<span class="cast-animal at-end ${mine.ran&&mine.ok?'go':''}" data-animal="${c.animal}">${castAnimal(c.animal,where)}</span></div>`:''}</div>`;
  const found=linked?`<b>발견한 곳</b> · ${esc(place.options.find(o=>o[0]===where)?.[1]||'')}`:'';
  // A found place rides on the path picture as a tag, so a hint under the part row still leaves the run button in view.
- return `<div class="cast-run">${where&&scene?`<div class="cast-scene">${scene()}${found?`<span class="cast-where">${found}</span>`:''}<span class="cast-animal ${ran?(mine.ok?'go':'stuck'):''}">${animal(c.animal)}</span></div>`:''}
+ return `<div class="cast-run">${where&&scene?`<div class="cast-scene">${scene()}${found?`<span class="cast-where">${found}</span>`:''}<span class="cast-animal ${ran?(mine.ok?'go':'stuck'):''}" data-animal="${c.animal}">${castAnimal(c.animal,where)}</span></div>`:''}
   ${linked?(where&&scene?'':`<p class="pace-evidence">${found}</p>`):`<fieldset class="cast-row ${placeRetry?'retry':''}" data-row="${place.key}"><legend><span>1</span> 어느 길로 갈까?</legend><div class="record-options cast-places">${shuffled('cast-place:'+c.animal,place.options).map(([value,label])=>btn(`${CAST_SCENES[value]?.()||''}<span>${esc(label)}</span>`,'cast-place',`choice cast-place-card ${where===value?'selected':''}`,`data-value="${value}" aria-pressed="${where===value}"`)).join('')}</div></fieldset>`}
   <fieldset class="cast-row ${partRetry?'retry':''}" data-row="${partRetry?retry.key:body.key}"><legend><span>${linked?1:2}</span> 어느 몸 부분으로 갈까?</legend><div class="record-options">${shuffled('cast-part:'+c.animal,body.options).map(([value,label])=>choice(bodyPartCard(c.animal,value,esc(label)),'cast-part',value,part===value,'','part-card')).join('')}</div></fieldset>
   <div class="cast-actions">${btn(withParticle(name,'이/가')+' 되어 지나가기 '+icon('arrow'),'cast-go','primary',where&&part?'':'disabled')}</div></div>`;
