@@ -22,14 +22,15 @@ test('stage 4 never prints the meeting place next to its question',()=>{
   assert.match(html,/journey-evidence-photo/);
 });
 
-test('a wrong answer names and marks the card to look at again',()=>{
+// 2026-12-26 (pass block): a wrong sort names and marks the bin, never the animal, so the cards are looked at again.
+test('a wrong answer marks where to look again: the sort bin, the comparison or the case row',()=>{
   const s=freshExpedition();
   for(const id of SORT_ANIMALS)s.sorts[0][id]=ANIMALS[id].wings?'yes':'no';
   s.sorts[0].bat='no';
   const m=taskMistake(s,2,0);
-  assert.deepEqual(m.wrong,['sort:bat']);
-  assert.match(m.text,/박쥐/);
-  assert.match(activityView(s,{stage:2,step:0,feedback:m}),/animal-card answered retry/);
+  assert.deepEqual(m.wrong,['zone:no']);
+  assert.match(m.text,/X 칸에 맞지 않는 동물이 있어/);assert.doesNotMatch(m.text,/박쥐/);
+  assert.match(activityView(s,{stage:2,step:0,feedback:m}),/gate gate-no retry/);assert.doesNotMatch(activityView(s,{stage:2,step:0,feedback:m}),/animal-card answered retry/);
   s.compares[0]={common:'common-feathers',difference:'difference-cover'};
   const c=taskMistake(s,1,1);
   assert.deepEqual(c.wrong,['compare:common']);

@@ -4,6 +4,7 @@ import * as recordStorage from '../src/record-storage.js';
 import * as studioModel from '../src/studio.js';
 import * as studioRuntime from '../src/studio-runtime.js';
 import * as motionVideo from '../src/motion-video.js';
+import * as choiceLock from '../src/choice-lock.js';
 import * as flashlight from '../src/flashlight.js';
 import * as storyPlayer from '../src/story-player.js';
 import * as campaign from '../src/campaign.js';
@@ -39,7 +40,7 @@ function appHarness({fail=false,motion=false,three=false,storedRecord=null,clock
   const document={activeElement:null,addEventListener(n,fn){listeners.set(n,fn);},querySelectorAll(){return [];},querySelector(selector){if(selector==='.motion-observer')return motion?motionHost:null;return {'#app':app,'#dialog':dialog,'.save-label':status,'#main':{focus(){}},'#announcer':announcer,'#design-title':heading,'#report-download':link,'#trail-world':{},'#quest-panel':quest,'#travel-text':travel}[selector]||(selector==='#storage-warning'?warning:null);}};
   const timers=new Map();let timerId=0;
   const clockTools=clock?{setTimeout(fn){timers.set(++timerId,fn);return timerId;},clearTimeout(id){timers.delete(id);}}:{};
-  const context=vm.createContext({action:undefined,...clockTools,mountBroadcastAudio,...recordStorage,...flashlight,...studioModel,...studioRuntime,...researchReport,...storyPlayer,...motionVideo,...campaign,...linkCourse,...relayRules,RELAY_TITLE:'세 곳 이어달리기',KEYS:undefined,LINK_KEYS:linkCourse.KEYS,...inquiry,...inquiryViews,...model,...presentation,...shell,...drag,...conceptVideo,...concepts,npcDialogue,mountNpcVoice(){return ()=>{};},installPopupVoice(){},createNavigation,document,Blob,createTrailMap(){return {destroy(){},move(){}};},createVillage(){return {destroy(){},move(){}};},can3d(){return three;},disable3d(){},warm3d(){},mount3d(){return {attach(){},call(){},destroy(){}};},playSound(){},preloadSounds(){},ENCOUNTER_SOUNDS:[],encounterSound(){return null;},REWARD_SOUNDS:[],STAGE_OPEN_SOUNDS:[],musicDucked(){return false;},bindRewardSound(){},rewardSlotsHtml(hits){return `<button data-reward-album data-owned="${Object.keys(hits??{}).filter(id=>hits[id]===3).join(' ')}"></button>`;},awardRewardCard(){},newRewardCards(){return [];},silence(){},playMusic(key){music.push(key);},stopMusic(now){stops.push('music:'+!!now);},duckMusic(label){ducks.push(label);return ()=>ducks.push('-'+label);},stopLine(){stops.push('line');},setMusicVolume(){},setMusicCalm(){},setSoundVolume(){},window:{scrollTo(){}},URL:{createObjectURL(b){exported=b;return 'blob:test';},revokeObjectURL(){}},localStorage:{getItem(){return stored;},setItem(_,v){if(writeFailure)throw new Error('quota');stored=v;}}});
+  const context=vm.createContext({action:undefined,...clockTools,...choiceLock,mountBroadcastAudio,...recordStorage,...flashlight,...studioModel,...studioRuntime,...researchReport,...storyPlayer,...motionVideo,...campaign,...linkCourse,...relayRules,RELAY_TITLE:'세 곳 이어달리기',KEYS:undefined,LINK_KEYS:linkCourse.KEYS,...inquiry,...inquiryViews,...model,...presentation,...shell,...drag,...conceptVideo,...concepts,npcDialogue,mountNpcVoice(){return ()=>{};},installPopupVoice(){},createNavigation,document,Blob,createTrailMap(){return {destroy(){},move(){}};},createVillage(){return {destroy(){},move(){}};},can3d(){return three;},disable3d(){},warm3d(){},mount3d(){return {attach(){},call(){},destroy(){}};},playSound(){},preloadSounds(){},ENCOUNTER_SOUNDS:[],encounterSound(){return null;},REWARD_SOUNDS:[],STAGE_OPEN_SOUNDS:[],musicDucked(){return false;},bindRewardSound(){},rewardSlotsHtml(hits){return `<button data-reward-album data-owned="${Object.keys(hits??{}).filter(id=>hits[id]===3).join(' ')}"></button>`;},awardRewardCard(){},newRewardCards(){return [];},silence(){},playMusic(key){music.push(key);},stopMusic(now){stops.push('music:'+!!now);},duckMusic(label){ducks.push(label);return ()=>ducks.push('-'+label);},stopLine(){stops.push('line');},setMusicVolume(){},setMusicCalm(){},setSoundVolume(){},window:{scrollTo(){}},URL:{createObjectURL(b){exported=b;return 'blob:test';},revokeObjectURL(){}},localStorage:{getItem(){return stored;},setItem(_,v){if(writeFailure)throw new Error('quota');stored=v;}}});
   const run=code=>vm.runInContext(code,context);run(source);
   return {run,app,dialog,ducks,stops,emit(name,event){listeners.get(name)(event);},flushTimers(){const pending=[...timers.values()];timers.clear();for(const fn of pending)fn();},music,status,announcer,slider,inputControl(target){listeners.get('input')({target});},changeControl(target){listeners.get('change')({target});},get warning(){return warning;},get saved(){return stored;},get exported(){return exported;},setFail(v){writeFailure=v;},input(value){listeners.get('input')({target:{id:'invention-name',value}});}};
 }
@@ -170,6 +171,8 @@ test('investigation uses collected clues directly and a wrong animal can be chan
  assert.doesNotMatch(a.app.innerHTML,/data-action="case-ground"|data-action="case-compare"/);
  a.run("act('case-animal',{dataset:{id:'frog'}})");a.flushTimers();
  assert.equal(a.run('step'),0);assert.equal(a.dialog.open,false);assert.match(a.run('feedback.text'),/단서와 맞지 않아/);
+ // 2026-12-26: the animals stay locked until the clue named in the hint is looked at again.
+ a.run("act('flashlight-clue',{dataset:{value:String(CASES[0].clues.indexOf(s.cases[0].opened.map(x=>clueOf(CASES[0],x)).find(k=>!k.fits.includes('frog'))))}});dialog.close()");
  a.run("act('case-animal',{dataset:{id:'duck'}})");a.flushTimers();
  assert.equal(a.run('step'),1);assert.deepEqual([...a.run('s.cases[0].grounds')],['place','cover']);
  assert.deepEqual(JSON.parse(a.run('JSON.stringify(s.cases[0].excluded)')),{});
@@ -271,7 +274,7 @@ test('combined request tap placements retain their part scope and cannot cross i
 test('body part buttons record correct observations without any pin, reject wrong choices, and move to the next animal',()=>{
  const a=appHarness({three:true});a.run("enter(1);act('inspect',{dataset:{value:'1'}});act('observe',{dataset:{id:'frog-leg',value:'wrong-0'}})");
  assert.equal(a.run('s.observed.length'),0);assert.equal(a.run('pinned.size'),0);
- a.run("act('observe',{dataset:{id:'frog-leg',value:'right'}});act('observe',{dataset:{id:'frog-leg',value:'right'}})");
+ a.run("act('inspect',{dataset:{value:'1'}});act('observe',{dataset:{id:'frog-leg',value:'right'}});act('observe',{dataset:{id:'frog-leg',value:'right'}})");
  assert.deepEqual([...a.run('s.observed')],['frog-leg']);assert.equal(a.run('pinned.size'),0);
  a.run("act('inspect',{dataset:{id:'crab',value:'2'}})");assert.equal(a.run('s.activeAnimal'),'crab');assert.equal(a.run('focusIndex'),2);
 });
@@ -362,7 +365,7 @@ test('a wrong observation names what to look at again and is kept as a helped an
  a.run("act('observe',{dataset:{id:'rabbit-ear',value:'wrong-0'}})");
  assert.equal(a.run('feedback.text'),'‘귀가 짧고 둥글어’는 그림과 달라. 그림에서 귀의 길이를 크게 확대해 봐. 무엇이 보여?');assert.deepEqual([...a.run('feedback.wrong')],['observe:wrong-0']);
  assert.equal(a.run("s.observeTries['rabbit-ear']"),'helped');assert.equal(a.run('focusIndex'),0);
- a.run("act('observe',{dataset:{id:'rabbit-ear',value:'right'}});act('observe',{dataset:{id:'rabbit-ear',value:'right'}})");
+ a.run("act('inspect',{dataset:{value:'0'}});act('observe',{dataset:{id:'rabbit-ear',value:'right'}});act('observe',{dataset:{id:'rabbit-ear',value:'right'}})");
  assert.equal(a.run("s.observeTries['rabbit-ear']"),'helped','tapping again never turns a helped answer into a first try');
  a.run("act('observe',{dataset:{id:'rabbit-fur',value:'right'}})");assert.equal(a.run("s.observeTries['rabbit-fur']"),'first');
  const saved=model.restoreExpedition(a.saved);assert.deepEqual(saved.observeTries,{'rabbit-ear':'helped','rabbit-fur':'first'});
@@ -438,17 +441,20 @@ test('a fresh learner reaches the certificate with the actions the buttons send;
  act('download');assert.match(a.dialog.innerHTML,/“날개 우산”이야/);assert.match(a.dialog.innerHTML,/가까이 보니 서로 달랐어/);assert.doesNotMatch(a.dialog.innerHTML,/TXT|첫 시도에 맞힌 문항 12개/);
 });
 
-test('wrong observations allow an immediate different answer and preserve helped records',()=>{
- const a=appHarness({three:true});a.run("enter(1);act('observe',{dataset:{id:'frog-skin',value:'wrong-0'}})");
+// 2026-12-26 (pass block): a wrong observation no longer allows an immediate different answer. The options wait until
+// that part is looked at again; each wrong pick still gets its own hint and the helped record is kept.
+test('wrong observations wait for a second look at the part and preserve helped records',()=>{
+ const a=appHarness({three:true});const i=a.run("OBSERVATIONS.frog.findIndex(o=>o.id==='frog-skin')");a.run("enter(1);act('observe',{dataset:{id:'frog-skin',value:'wrong-0'}})");
  assert.equal(a.run('relook'),'frog-skin');
- assert.doesNotMatch(a.app.innerHTML,/data-action="observe"[^>]*(?:disabled|aria-disabled="true")/);
+ assert.match(a.app.innerHTML,/data-action="observe"[^>]*disabled/);
  assert.deepEqual([...a.run('feedback.wrong')],['observe:wrong-0']);
  const firstHint=a.run('feedback.text');
+ a.run(`act('inspect',{dataset:{value:'${i}'}})`);assert.doesNotMatch(a.app.innerHTML,/data-action="observe"[^>]*(?:disabled|aria-disabled="true")/);
  a.run("act('observe',{dataset:{id:'frog-skin',value:'wrong-1'}})");
  assert.notEqual(a.run('feedback.text'),firstHint);
  assert.deepEqual([...a.run('feedback.wrong')],['observe:wrong-1']);
  assert.equal(a.run('s.observed.length'),0);
- assert.doesNotMatch(a.app.innerHTML,/data-action="observe"[^>]*(?:disabled|aria-disabled="true")/);
+ a.run(`act('inspect',{dataset:{value:'${i}'}})`);
  a.run("act('observe',{dataset:{id:'frog-skin',value:'right'}})");
  assert.equal(a.run('relook'),null);assert.deepEqual([...a.run('s.observed')],['frog-skin']);
  assert.equal(model.restoreExpedition(a.saved).observeTries['frog-skin'],'helped');
@@ -519,6 +525,7 @@ test('typing the reason keeps the field in place and saves the draft',()=>{
  for(const q of model.COMPARES[0]){a.run(`act('compare-answer',{dataset:{key:'${q.key}',value:'${q.key}-${q.answer}'}})`);a.flushTimers();}
  a.run("act('first-criterion',{dataset:{value:'bill'}});act('first-sort',{dataset:{id:'frog',value:'yes'}})");
  assert.deepEqual(JSON.parse(a.run('JSON.stringify(s.firstSort.answers)')),{},'a wrong O is not kept');
+ a.run("act('compare-look',{dataset:{id:'frog'}});dialog.close()");
  a.run("act('first-sort',{dataset:{id:'frog',value:'no'}});act('first-sort',{dataset:{id:'crab',value:'no'}})");
  assert.match(a.app.innerHTML,/부리만으로는 나뉘지 않아/);
  a.run("act('first-reason-done',{dataset:{}})");assert.equal(a.run('step'),1,'no reason is taken for a criterion that does not split');
@@ -621,7 +628,8 @@ test('request cards grade immediately, retry immediately and progress across eve
     for(const r of rows){
      if(a.run(`Object.hasOwn(explorationAnswers(s,stage,${card.part}),${JSON.stringify(r.key)})`))continue;
      const wrong=r.options.find(([value])=>value!==r.answer)?.[0];
-     if(wrong){a.run(`act('commission-choice',{dataset:{key:'${r.key}',value:'${wrong}',commissionIndex:'${card.part}'}})`);assert.equal(a.run('feedback.good'),false);}
+     // 2026-12-26: the own-sort is judged once all four animals are in, so a single wrong card gets no grade yet.
+     if(wrong){a.run(`act('commission-choice',{dataset:{key:'${r.key}',value:'${wrong}',commissionIndex:'${card.part}'}})`);if(card.kind!=='own-sort')assert.equal(a.run('feedback.good'),false);}
      a.run(`act('commission-choice',{dataset:{key:'${r.key}',value:'${r.answer}',commissionIndex:'${card.part}'}})`);
     }
     // A finished broadcast script waits for its broadcast (here: the learner moves on after listening).
@@ -694,7 +702,8 @@ test('screen 07: the frog and crab paths move only with the body part held, in 3
  const o=()=>a.run("opts3d('linkrun')");
  a.run("act('link-part',{dataset:{value:'fin'}})");assert.equal(o().part,'fin');o().onEnd();assert.ok(!model.restoreExpedition(a.saved).activities.includes('3-2'),'a wrong part never completes the path');
  o().onStuck();assert.match(a.app.innerHTML,/영상에서 개구리가 무엇으로 물을 밀었는지/);
- a.run("act('link-part',{dataset:{value:'web'}})");o().onEnd();
+ a.run("act('link-part',{dataset:{value:'web'}})");assert.equal(o().part,'fin','the parts wait for the video');
+ a.run("act('link-look',{dataset:{}});dialog.close();act('link-part',{dataset:{value:'web'}})");o().onEnd();
  assert.deepEqual(JSON.parse(a.saved).links.frog,{environment:'pond',body:'web',life:'swim'});
  a.flushTimers();assert.ok(model.restoreExpedition(a.saved).activities.includes('3-2'),'the existing rule completes the activity');assert.equal(a.run('step'),3);
  // The crab path follows the frog path directly; it gets its own 3D path, not the frog's.
@@ -703,7 +712,7 @@ test('screen 07: the frog and crab paths move only with the body part held, in 3
  // Without 3D the picture screen runs the same rule with one try button, so no device is stuck.
  const off=appHarness({clock:true,storedRecord:JSON.stringify(state)});off.run('enter(3)');assert.ok(!off.app.innerHTML.includes('data-3d="linkrun"'));assert.match(off.app.innerHTML,/data-action="link-try"/);
  off.run("act('link-part',{dataset:{value:'claw'}});act('link-try',{dataset:{}})");assert.match(off.app.innerHTML,/물에 밀려 앞으로 가지 않아/);assert.ok(!model.restoreExpedition(off.saved).activities.includes('3-2'));
- off.run("act('link-part',{dataset:{value:'web'}});act('link-try',{dataset:{}})");off.flushTimers();assert.ok(model.restoreExpedition(off.saved).activities.includes('3-2'));
+ off.run("act('link-look',{dataset:{}});dialog.close();act('link-part',{dataset:{value:'web'}});act('link-try',{dataset:{}})");off.flushTimers();assert.ok(model.restoreExpedition(off.saved).activities.includes('3-2'));
  // The optional relay challenge is gone everywhere.
  assert.ok(!a.app.innerHTML.includes('relay'));a.run("act('relay-open',{dataset:{}})");assert.equal(a.run('screen'),'mission');
 });
@@ -777,4 +786,76 @@ test('a broadcast card is answered by one run along the path; a wrong part stall
  assert.match(a.app.innerHTML,/cast-animal at-end go/);assert.doesNotMatch(a.app.innerHTML,/data-action="cast-go"/,'a finished card keeps only the crossed path');
  assert.deepEqual(['rabbit-place','rabbit-body','rabbit-life'].map(k=>a.run(`requestDraft(s,3,0).answers['${k}']`)),['forest','leg','jump']);
  a.run("act('cast-place',{dataset:{value:'nowhere'}})");assert.equal(a.run('cast.place'),'forest','an unknown path is ignored');
+});
+
+// 2026-12-26 pass block: a wrong pick locks that question until the evidence the hint names is looked at again.
+test('2026-12-26 block: a wrong observation locks its options until that part is looked at again',()=>{
+ const a=appHarness();a.run("enter(1)");const id=a.run('OBSERVE_REQUIRED.frog'),i=a.run(`OBSERVATIONS.frog.findIndex(o=>o.id==='${id}')`);
+ a.run(`act('inspect',{dataset:{value:'${i}'}});act('observe',{dataset:{id:'${id}',value:'wrong-0'}})`);
+ assert.match(a.app.innerHTML,/data-action="observe"[^>]*disabled/);assert.match(a.app.innerHTML,/look-btn" data-action="inspect" data-value="\d"/);
+ a.run(`act('observe',{dataset:{id:'${id}',value:'right'}})`);assert.equal(a.run('s.observed.length'),0,'the right option waits for a second look');
+ a.run(`act('inspect',{dataset:{value:'${i}'}})`);assert.doesNotMatch(a.app.innerHTML,/data-action="observe"[^>]*disabled/);
+ a.run(`act('observe',{dataset:{id:'${id}',value:'right'}})`);assert.deepEqual([...a.run('s.observed')],[id]);
+});
+test('2026-12-26 block: a wrong comparison locks until both animal photos are looked at again',()=>{
+ const a=appHarness();a.run("s.adminUnlocked=true;s.activities.push('1-0','1-1','1-2');stage=1;step=3;s.step[1]=3;enter(1)");
+ const q=JSON.parse(a.run('JSON.stringify(COMPARES[1][0])')),wrong=q.options.find(o=>o[0]!==q.answer)[0];
+ if(a.run('Boolean(COMPARE_FOCUS[1])'))a.run(`act('compare-focus',{dataset:{value:'${q.key}'}})`);
+ a.run(`act('compare-answer',{dataset:{key:'${q.key}',value:'${q.key}-${wrong}'}})`);
+ assert.match(a.app.innerHTML,/data-action="compare-answer"[^>]*disabled/);assert.match(a.app.innerHTML,/data-action="compare-look" data-id="duck"/);
+ a.run(`act('compare-answer',{dataset:{key:'${q.key}',value:'${q.key}-${q.answer}'}})`);assert.equal(a.run(`s.compares[1]['${q.key}']`),`${q.key}-${wrong}`,'locked until the photos are seen');
+ a.run("act('compare-look',{dataset:{id:'duck'}})");assert.equal(a.dialog.open,true);assert.match(a.dialog.innerHTML,/close-dialog/);a.run('dialog.close()');
+ assert.match(a.app.innerHTML,/data-action="compare-answer"[^>]*disabled/,'one photo is not enough');
+ a.run("act('compare-look',{dataset:{id:'rabbit'}});dialog.close()");assert.doesNotMatch(a.app.innerHTML,/data-action="compare-answer"[^>]*disabled/);
+ a.run(`act('compare-answer',{dataset:{key:'${q.key}',value:'${q.key}-${q.answer}'}})`);assert.equal(a.run(`s.compares[1]['${q.key}']`),`${q.key}-${q.answer}`);
+});
+test('2026-12-26 block: a wrong first sort waits for that animal photo',()=>{
+ const a=appHarness();a.run("s.adminUnlocked=true;s.observed=[...Object.values(OBSERVE_REQUIRED)];for(const q of COMPARES[0])s.compares[0][q.key]=q.key+'-'+q.answer;s.activities.push('1-0');stage=1;step=1;s.step[1]=1;enter(1);act('first-criterion',{dataset:{value:'feet'}})");
+ a.run("act('first-sort',{dataset:{id:'frog',value:'no'}})");assert.match(a.app.innerHTML,/data-action="first-sort"[^>]*disabled/);
+ a.run("act('first-sort',{dataset:{id:'frog',value:'yes'}})");assert.equal(a.run('s.firstSort.answers.frog'),undefined);
+ a.run("act('compare-look',{dataset:{id:'frog'}});dialog.close();act('first-sort',{dataset:{id:'frog',value:'yes'}})");assert.equal(a.run('s.firstSort.answers.frog'),'yes');
+});
+test('2026-12-26 block: a wrong animal waits until the clue it does not fit is looked at again',()=>{
+ const a=appHarness({clock:true});a.run("s.adminUnlocked=true;enter(4);act('flashlight-clue',{dataset:{value:'0'}});act('flashlight-clue',{dataset:{value:'1'}})");
+ a.run("act('case-animal',{dataset:{id:'frog'}})");a.flushTimers();assert.match(a.run('feedback.text'),/단서와 맞지 않아/);
+ assert.match(a.app.innerHTML,/data-action="case-animal"[^>]*disabled/);
+ a.run("act('case-animal',{dataset:{id:'duck'}})");a.flushTimers();assert.equal(a.run('s.cases[0].candidate'),'frog');assert.equal(a.run('step'),0);
+ const i=a.run("CASES[0].clues.indexOf(s.cases[0].opened.map(x=>clueOf(CASES[0],x)).find(k=>!k.fits.includes('frog')))");
+ assert.match(a.app.innerHTML,new RegExp(`look-btn[^"]*" data-action="flashlight-clue" data-value="${i}"`));
+ a.run(`act('flashlight-clue',{dataset:{value:'${i}'}})`);assert.equal(a.dialog.open,true);a.run('dialog.close()');
+ a.run("act('case-animal',{dataset:{id:'duck'}})");a.flushTimers();assert.equal(a.run('step'),1);
+});
+test('2026-12-26 block: a wrong home or movement waits until the evidence is looked at again',()=>{
+ const a=appHarness({clock:true});a.run("s.adminUnlocked=true;Object.assign(s.cases[0],{opened:['place','cover'],grounds:['place','cover'],candidate:CASES[0].animal});s.activities.push('4-0');stage=4;step=1;s.step[4]=1;enter(4)");
+ const home=a.run('CASES[0].habitat'),other=a.run(`Object.keys(HABITATS).find(h=>h!=='${home}')`);
+ a.run(`act('case-habitat',{dataset:{value:'${other}'}})`);assert.match(a.app.innerHTML,/data-action="case-habitat"[^>]*disabled/);assert.match(a.app.innerHTML,/data-action="case-evidence"/);
+ a.run(`act('case-habitat',{dataset:{value:'${home}'}})`);assert.equal(a.run('s.cases[0].habitat'),other);
+ a.run("act('case-evidence',{dataset:{}})");assert.equal(a.dialog.open,true);a.run('dialog.close()');
+ a.run(`act('case-habitat',{dataset:{value:'${home}'}})`);assert.equal(a.run('s.cases[0].habitat'),home);
+ const reason=a.run('CASES[0].reason'),miss=a.run(`CASES[0].reasons.find(([r])=>r!=='${reason}')[0]`);
+ a.run(`act('case-reason',{dataset:{value:'${miss}'}})`);a.flushTimers();assert.match(a.app.innerHTML,/data-action="case-reason"[^>]*disabled/);
+ a.run(`act('case-reason',{dataset:{value:'${reason}'}})`);assert.equal(a.run('s.cases[0].reason'),miss);
+ a.run("act('case-evidence',{dataset:{}});dialog.close()");a.run(`act('case-reason',{dataset:{value:'${reason}'}})`);assert.equal(a.run('s.cases[0].reason'),reason);
+});
+test('2026-12-26 block: a body part that stops on the path waits for the animal video',()=>{
+ const a=appHarness();a.run("s.adminUnlocked=true;s.activities.push('3-0','3-1');stage=3;step=2;s.step[3]=2;enter(3)");
+ const right=a.run('LINKS.frog.answer[1]'),wrong=a.run(`partOptions('frog').find(o=>o.value!=='${right}').value`);
+ a.run(`act('link-part',{dataset:{value:'${wrong}'}});act('link-try',{dataset:{}})`);
+ assert.match(a.app.innerHTML,/data-action="link-part"[^>]*disabled/);assert.match(a.app.innerHTML,/data-action="link-look"/);
+ a.run(`act('link-part',{dataset:{value:'${right}'}})`);assert.equal(a.run('s.links.frog.body'),wrong);
+ a.run("act('link-look',{dataset:{}})");assert.equal(a.dialog.open,true);assert.match(a.dialog.innerHTML,/<video [^>]*src="[^"]*frog/);a.run('dialog.close()');
+ a.run(`act('link-part',{dataset:{value:'${right}'}});act('link-try',{dataset:{}})`);assert.equal(a.run('linkDone("frog",s.links.frog)'),true);
+});
+test('2026-12-26 block: a wrong sort names the bin, never the animals',()=>{
+ const a=appHarness({clock:true});a.run("s.adminUnlocked=true;enter(2);for(const id of SORT_ANIMALS)act('sort',{dataset:{id,value:'yes'}})");a.flushTimers();
+ const text=a.run('feedback.text'),names=JSON.parse(a.run("JSON.stringify(SORT_ANIMALS.filter(id=>!ANIMALS[id].wings).map(id=>ANIMALS[id].name))"));
+ assert.match(text,/O 칸/);for(const n of names)assert.ok(!text.includes(n),n+' is not named');
+ assert.deepEqual([...a.run('feedback.wrong')],['zone:yes']);assert.doesNotMatch(a.app.innerHTML,/animal-card answered retry/);assert.match(a.app.innerHTML,/gate gate-yes retry/);
+});
+test('2026-12-26 block: own-sort request waits for all four and then names the bin only',()=>{
+ const a=appHarness();a.run('s='+JSON.stringify(campaignFixture())+";chooseCommission(s,2,0,'reason','wings');claimCommission(s,2,0);openCommission(2,1);chooseCommission(s,2,1,'criterion','legs')");
+ a.run("act('pick',{dataset:{ref:'arrival-snail',id:'snail'}});act('place',{dataset:{dropAction:'commission-sort',zone:'yes'}})");assert.equal(a.run('feedback'),null,'one card in is not judged alone');
+ a.run("for(const id of ['hen','bat','bee']){act('pick',{dataset:{ref:'arrival-'+id,id}});act('place',{dataset:{dropAction:'commission-sort',zone:'yes'}})}");
+ const text=a.run('feedback.text');assert.match(text,/O 칸/);assert.ok(!/달팽이|닭|박쥐|벌/.test(text),text);assert.deepEqual([...a.run('feedback.wrong')],['zone:yes']);
+ assert.ok(!/달팽이|닭|박쥐|벌/.test(a.run('campaignHint(s,2,1)')));
 });

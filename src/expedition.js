@@ -2,7 +2,7 @@ import {normalizeMapVillains} from './map-villains.js';
 import {normalizeVillageEncounters} from './village-encounters.js';
 import {withParticle} from './korean.js';
 import {normalizeExperiment,normalizeInquiry,MOTIONS,MOTION_KEY_FRAME} from './inquiry.js';
-import {normalizeCampaign,restoredPlaces,missionRows} from './campaign.js';
+import {normalizeCampaign,restoredPlaces,missionRows,sortBinText} from './campaign.js';
 import {normalizeStudio,studioDrawingReady,studioReady,studioHint} from './studio.js';
 import {freshRelay,normalizeRelay} from './relay.js';
 // Learning and progression are independent of the image / map presentation.
@@ -406,7 +406,7 @@ export function taskMistake(s,stage,step){
     // A true statement in the other slot is about the slot; a false one gets the fact that disproves it.
     out.push({key:'compare:'+q.key,text:!card?`‘${slot(q.key)}’ 설명을 하나 골라 줘.`:card.why?`‘${card.label}’ 설명을 다시 봐. ${card.why}`:`${withParticle(`‘${card.label}’`,'은/는')} ${slot(q.key)}이 아니라 ${slot(card.key)}이야.`});}return out.length?{text:out[0].text,wrong:out.map(x=>x.key)}:null;}
   if(stage===2&&round&&!OWN_CRITERIA.includes(s.criteria[1]))return {text:s.criteria[1]?`‘${CRITERIA[s.criteria[1]]}’는 사람마다 답이 달라. 몸을 보면 누구나 같은 답이 나오는 기준을 골라 봐.`:'먼저 나눌 기준을 하나 골라 줘.',wrong:[]};
-  if(stage===2&&step%2===0){const key=round?s.criteria[1]:'wings',blank=SORT_ANIMALS.filter(id=>!s.sorts[round][id]);if(blank.length)return {text:`아직 고르지 않은 동물: ${names(blank)}`,wrong:[]};const bad=SORT_ANIMALS.filter(id=>s.sorts[round][id]!==(ANIMALS[id][key]?'yes':'no'));return bad.length?{text:`${names(bad)} 카드를 다시 봐. ‘${CRITERIA[key]}’를 사진에서 직접 확인해 봐.`,wrong:bad.map(id=>'sort:'+id)}:null;}
+  if(stage===2&&step%2===0){const key=round?s.criteria[1]:'wings',blank=SORT_ANIMALS.filter(id=>!s.sorts[round][id]);if(blank.length)return {text:`아직 고르지 않은 동물: ${names(blank)}`,wrong:[]};const bins=['yes','no'].filter(b=>SORT_ANIMALS.some(id=>s.sorts[round][id]===b&&b!==(ANIMALS[id][key]?'yes':'no')));return bins.length?{text:sortBinText(bins,CRITERIA[key]),wrong:bins.map(b=>'zone:'+b)}:null;}
   if(stage===2){const v=s.inquiry.verify[round];
     if(round){if(v.checked!==s.criteria[1])return {text:'‘내 기준 검증’을 눌러 세 연구원의 결과를 확인해 봐.',wrong:[]};if(!s.inquiry.reclass[1].revealed)return {text:'예상을 고른 뒤 ‘분류 바꾸기’를 눌러 결과를 확인해 봐.',wrong:[]};return null;}
     if(!v.ran)return {text:'먼저 ‘검증 실행’을 눌러 세 연구원의 결과를 확인해 봐.',wrong:[]};

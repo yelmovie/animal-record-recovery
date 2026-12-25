@@ -129,10 +129,15 @@ export function campaignReady(s,stage,index,d=campaignDraft(s,stage,index)){
  const answers={...d.answers,...explorationAnswers(s,stage,index)};
  return missionRows(s,stage,index,d).every(r=>answers[r.key]===r.answer);
 }
+// 2026-12-26 (pass block): a wrong sort names the bin that holds a misplaced animal, never the animal, so the cards are looked at again.
+export const sortBinText=(bins,question)=>`${bins.map(b=>b==='yes'?'O':'X').join(' 칸과 ')} 칸에 맞지 않는 동물이 있어. ‘${question}’를 사진에서 다시 확인해 봐.`;
+// The bins of the curator's own-sort that hold a misplaced animal.
+export function ownSortBins(s,stage,index){const d=campaignDraft(s,stage,index),a=requestDraft(s,stage,index,d).answers,bad=missionRows(s,stage,index,d).filter(r=>a[r.key]&&a[r.key]!==r.answer).map(r=>a[r.key]);return ['yes','no'].filter(b=>bad.includes(b));}
 export function campaignHint(s,stage,index){const d=campaignDraft(s,stage,index),m=commission(stage,index);
  if(stage===5&&index<2&&s.studioRecord)return '내 발명 그리기와 작품 소개를 완성해 줘.';
  if(m.kind==='own-sort'&&!Object.hasOwn(SORT_KEYS,d.answers.criterion))return '먼저 몸에서 확인할 수 있는 분류 기준을 골라 줘.';
  if(m.kind==='retest'){const p=designProblem(s,index),r=RETEST[p];if(!r)return '먼저 두 발명품을 완성해 줘.';const tried=new Set(d.trials.filter(t=>t.problem===p).map(t=>t.level));if(tried.size<2)return '서로 다른 모양을 두 가지 이상 시험해 줘. 시험 전에 예상도 골라 봐.';if(!tried.has(r.target)||d.answers.choice!==String(r.target))return '시험 표의 두 항목과 손님의 부탁을 함께 비교해 봐. 아직 안 해 본 모양도 시험할 수 있어.';return '그 모양을 고른 이유를 손님의 부탁과 연결해 줘.';}
+ if(m.kind==='own-sort'&&ownSortBins(s,stage,index).length)return sortBinText(ownSortBins(s,stage,index),SORT_KEYS[d.answers.criterion]);
  const answers=requestDraft(s,stage,index,d).answers,bad=missionRows(s,stage,index,d).find(r=>answers[r.key]!==r.answer);return bad?(answers[bad.key]?`${bad.label}: ${bad.hint}`:`‘${bad.label}’에 아직 기록을 놓지 않았어.`):'';
 }
 export const campaignDone=(s,stage,index)=>!!s.campaign?.records?.[missionKey(stage,index)];
@@ -197,6 +202,6 @@ export function requestGap(s,stage,parts){const pending=parts.filter(i=>!campaig
   if(m.kind==='own-sort'&&!splitsArrivals(d.answers.criterion))return {index:i,key:'criterion',text:`‘${SORT_KEYS[d.answers.criterion]}’로 나누면 네 동물이 모두 ${(SORT_TRUTH[d.answers.criterion]||[]).length?'O':'X'} 칸이야. 두 무리로 나뉘는 기준을 골라 봐.`};
   const blank=missionRows(s,stage,i,d).find(r=>!answered(d,r));if(blank)return {index:i,key:blank.key,missing:true,text:`‘${blank.label}’ 칸이 아직 비어 있어. 그 카드로 옮겨 뒀어.`};}
  const i=pending.find(i=>!campaignReady(s,stage,i));if(i===undefined)return null;
- const d=requestDraft(s,stage,i),bad=missionRows(s,stage,i,d).find(r=>d.answers[r.key]!==r.answer);
- return {index:i,key:bad?.key||'',missing:false,text:campaignHint(s,stage,i)};}
+ const d=requestDraft(s,stage,i),bad=missionRows(s,stage,i,d).find(r=>d.answers[r.key]!==r.answer),own=commission(stage,i).kind==='own-sort';
+ return {index:i,key:own?'':bad?.key||'',zones:own?ownSortBins(s,stage,i):[],missing:false,text:campaignHint(s,stage,i)};}
 export function firstOpenCard(s,stage,parts){const k=requestCards(s,stage,parts).findIndex(c=>!cardReady(s,stage,c));return Math.max(0,k);}

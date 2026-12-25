@@ -3,17 +3,18 @@ import {mountCertificateWax} from './certificate-wax.js';
 import {mountBroadcastAudio} from './broadcast-audio.js';
 import {researchDiaryView} from './research-report.js';
 import {createRecordStorage,storageMessage} from './record-storage.js';
-import {mountFlashlight,clueFoundView,flashlightGuessView} from './flashlight.js';
+import {mountFlashlight,clueFoundView,flashlightGuessView,journeyEvidenceView} from './flashlight.js';
 import {normalizeStudio} from './studio.js';
 import {mountStudio,downloadStudioArtwork} from './studio-runtime.js';
-import {createMotionPlayer,videoFrameAt,toggleMotionFullscreen} from './motion-video.js';
+import {createMotionPlayer,videoFrameAt,toggleMotionFullscreen,motionVideoURL} from './motion-video.js';
+import {createChoiceLock} from './choice-lock.js';
 import {createStoryPlayer} from './story-player.js';
 import {conceptView,createConceptPlayer} from './concept-video.js';
 import {replayItem,replayUnlocked,LAB_CONCEPT} from './concepts.js';
 import {normalizeExperiment,normalizeMotionPhoto,workshopDesignNext,frameAt,MOTIONS,MOTION_KEY_FRAME} from './inquiry.js';
 import {motionPhotoResult,motionGuide,motionDiagram,motionCaption,anatomy} from './inquiry-views.js';
-import {LINKS,linkAnimal,COMPARE_FOCUS,FOREST_TOTAL,compareDone,swimTrial,swimKey,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries,FIRST_SORT,FIRST_REASON_MAX,firstSortDone,firstSortStep,chooseFirstCriterion,placeFirstSort,claimFirstSort} from './expedition.js';
-import {art,mori,icon,btn,esc,withParticle,toolArt,workshopArrow} from './presentation.js';
+import {LINKS,clueOf,linkAnimal,COMPARE_FOCUS,FOREST_TOTAL,compareDone,swimTrial,swimKey,STAGES,ANIMALS,DOME_ZONES,SORT_ANIMALS,CRITERIA,OWN_CRITERIA,OBSERVABLE,OBSERVATIONS,OBSERVE_PAIRS,OBSERVE_REQUIRED,nextObservation,forestAnswerCount,COMPARES,SCAN_3D,HABITATS,DISCOVERIES,CASES,CLUE_ENERGY,FEATURES,STRUCTURES,PROBLEMS,PRODUCTS,STORAGE_KEY,freshExpedition,restoreExpedition,isStageOpen,expeditionResume,countStage,claimTask,taskReady,taskHint,taskMistake,testDesign,reportDesigns,selectDesignProblem,motionOpen,discoveryCaption,domeCaption,noteTry,forestFirstTries,rowFirstTries,FIRST_SORT,FIRST_REASON_MAX,firstSortDone,firstSortStep,chooseFirstCriterion,placeFirstSort,claimFirstSort} from './expedition.js';
+import {art,animal,mori,icon,btn,esc,withParticle,toolArt,workshopArrow} from './presentation.js';
 import {header,page,questPanel,mapTip,settingsContent,notebookContent,toolContent,commissionLetter,investigationNext,hasSound} from './shell-views.js';
 import {mountNpcVoice,npcDialogue} from './npc-dialogue.js';
 import {installPopupVoice,stopLine} from './popup-voice.js';
@@ -25,7 +26,7 @@ import {can3d,mount3d,disable3d,warm3d} from './view3d.js';
 import {partOptions,partPower,crossedLinks,linkDone,stuckReason,tryCourse} from './link-course.js';
 import {RELAY_SECTIONS,relayAnimals,relayCheck,relayCross,relayNext} from './relay.js';
 import {RELAY_TITLE} from './relay-views.js';
-import {COMMISSIONS,ensureCampaign,campaignDraft,requestDraft,explorationAnswers,pairedOptions,campaignDone,campaignReady,campaignOpen,chooseCommission,claimCommission,claimRequest,campaignHint,runCommissionTrial,restoredPlaces,campaignReport,requestParts,requestCards,cardReady,requestGap,firstOpenCard} from './campaign.js';
+import {COMMISSIONS,ownSortBins,ensureCampaign,campaignDraft,requestDraft,explorationAnswers,pairedOptions,campaignDone,campaignReady,campaignOpen,chooseCommission,claimCommission,claimRequest,campaignHint,runCommissionTrial,restoredPlaces,campaignReport,requestParts,requestCards,cardReady,requestGap,firstOpenCard} from './campaign.js';
 
 export function openFromLanding(action){
 const app=document.querySelector('#app'),dialog=document.querySelector('#dialog'),navigation=createNavigation();
@@ -38,7 +39,7 @@ ensureCampaign(s);
 let studentSnapshot=null,autoRun=null,activityTimer=null;
 // relook identifies the observation that needs a reminder after an incorrect choice.
 let clearNpcVoice=null,completionTimer=null,completionRoute=null,pendingRestoration=null;
-let compareFocus={},relayConclusion='',linkTry=null,swimTest=null,cast=null,relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
+let compareFocus={},relayConclusion='',linkTry=null,swimTest=null,cast=null,relook=null,choiceLock=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
 const failedMotionVideos=new Set();
 let screen='home',stage=s.stage,step=s.step[stage]||0,selectedStage=stage,feedback=null,map=null,arrived=true,activeHabitat='forest',zoom=false,labSummary=false,focusIndex=0,clueIndex=0,motionPhase=0,motionPlaying=false,motionSlow=false,motionRAF=null,motionTime=0,lensPointer=null,sketching=false,stroke=null,report=null,restoredFlash=null,picked=null,viewer=null,tilt=false,questOpen=false,autoEnter=false;
 let mapOverview=restoredPlaces(s).length===STAGES.length,mapPan=false;
@@ -49,7 +50,7 @@ let relay=null;
 // Broadcast cards heard (or skipped) this visit: a finished script waits for its broadcast before the next card opens.
 const heardBroadcasts=new Set(),broadcastKey=card=>[stage,card.part,card.animal||card.rows.map(r=>r.key).join('+')].join(':');
 const round=()=>Math.floor(step/2);
-const view=()=>({cast,swimTest,linkTry,relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
+const view=()=>({locked:lockedKind()?{kind:choiceLock.kind,todo:choiceLock.lock.todo()}:null,cast,swimTest,linkTry,relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
 function save(){
   s.stage=stage;s.step[stage]=step;
   if(studentSnapshot){const status=document.querySelector('.save-label');if(status)status.textContent='교사용 미리보기 · 학생 기록 보존 중';return;}
@@ -319,7 +320,7 @@ function opts3d(kind){
   // Screen 07 in 3D (item 3, 2026-12-25): the part held moves the animal; crossing fills the record.
   if(kind==='linkrun'){const id=linkAnimal(step);
     return {animal:id,part:s.links[id]?.body||'',done:linkDone(id,s.links[id]),onFail:fail3d,
-      onStuck(){if(screen==='mission'&&stage===3)say(stuckReason(id,s.links[id]?.body),false,['link:body']);},
+      onStuck(){if(screen==='mission'&&stage===3){lockChoices('link',['link-look'],['video']);say(stuckReason(id,s.links[id]?.body),false,['link:body']);focusLook();}},
       onEnd(){if(screen==='mission'&&stage===3)crossLink(id);}};}
   if(kind==='relay'&&relay){const run=relay;if(s.soundEnabled)preloadSounds(['jump']);
     return {section:run.section,animal:run.animal,phase:run.phase,token:run.token,onFail:fail3d,
@@ -358,6 +359,14 @@ function go(where){repairingWorkshop=false;cancelCompletion();if(dialog.open)dia
 let retried=false;
 function dropCard(action,dataset){picked=null;retried=false;act(action,{dataset});if(!retried)playSound(s.soundEnabled,'drop');}
 function say(text,good=false,wrong=[]){if(!good){retried=true;playSound(s.soundEnabled,'wrong');}feedback={text,good,wrong};render();document.querySelector('#announcer').textContent=text;}
+// 2026-12-26 (pass block): a wrong pick locks that question until the evidence the hint names is looked at again
+// (choice-lock.js). Nothing is saved or counted, and a first-try answer never meets the lock.
+const lockScope=()=>`${screen}:${stage}-${step}`;
+const lockedKind=()=>choiceLock?.scope===lockScope()&&choiceLock.lock.locked?choiceLock.kind:'';
+function lockChoices(kind,look,keys){if(lockedKind()===kind)return;choiceLock={kind,scope:lockScope(),lock:createChoiceLock({pick:[kind],look,all:keys})};choiceLock.lock.press(kind,{missed:true});}
+// The wrong mark stays after the lock opens, so a wrong pick still left selected is not mistaken for an accepted one.
+function lookAgain(action,key){const r=lockedKind()?choiceLock.lock.press(action,{key}):'pass';if(r!=='look'&&r!=='open')return;render();if(r==='open')document.querySelector('#announcer').textContent='다시 봤어. 이제 다시 골라 봐.';}
+const focusLook=()=>document.querySelector('.look-btn')?.focus?.({preventScroll:true});
 function resetNpcDialogue(){if(!clearNpcVoice)return;clearNpcVoice();clearNpcVoice=null;dialog.classList.remove('npc-scene-dialog');}
 function modal(title,content,{showClose=true}={}){if(screen==='map'){map?.stop?.();cancelMapWalk();}unmountBroadcast?.stop?.();cancelCompletion();clearActivityProgress();resetNpcDialogue();conceptPlayer?.destroy();conceptPlayer=null;stopMotion();map?.pause?.();if(!dialog.open&&screen==='home'&&browserDepth===0&&pageHistory){browserDepth=1;pageHistory.pushState({...pageHistory.state,appDepth:1},'');}// on home a window gets its own entry, so back closes it before leaving
   dialog.innerHTML=`<header class="dialog-heading"><h2 id="dialog-title">${title}</h2>${showClose?btn(icon('close'),'close-dialog','icon-btn quiet','aria-label="닫기"'):''}</header>${content}`;if(!dialog.open)dialog.showModal();dialog.querySelector?.('[autofocus]')?.focus();}
@@ -596,6 +605,8 @@ function progressRequest(){
   {const draft=requestDraft(s,stage,card.part);for(const row of card.rows)if(draft.answers[row.key])noteTry(s,`row:${stage}:${card.part}:${row.key}`,draft.answers[row.key]===row.answer);save();}
   if(!cardReady(s,stage,card)){
     const draft=requestDraft(s,stage,card.part);
+    // 2026-12-26: the own-sort is judged once all four are in, and only the bin is named (one card at a time gave it away).
+    if(card.kind==='own-sort'){if(card.rows.every(row=>draft.answers[row.key]))say(campaignHint(s,stage,card.part),false,ownSortBins(s,stage,card.part).map(b=>'zone:'+b));return;}
     const wrong=card.rows.find(row=>draft.answers[row.key]&&draft.answers[row.key]!==row.answer);
     if(wrong)say('한 번 더! '+wrong.hint,false,['row:'+wrong.key]);
     else if(card.rows.every(row=>draft.answers[row.key]))say(campaignHint(s,stage,card.part));
@@ -732,7 +743,7 @@ function awaitFinish(){
 // Jump to the card that holds the first blank (or else wrong) answer and mark that row.
 function showGap(){const parts=requestParts(stage,commissionIndex),gap=requestGap(s,stage,parts);picked=null;if(!gap)return say(campaignHint(s,stage,commissionIndex));
   const cards=requestCards(s,stage,parts),k=cards.findIndex(c=>c.part===gap.index&&(c.kind==='own-sort'||c.kind==='retest'||c.rows.some(r=>r.key===gap.key)));
-  if(commissionIndex<2)commissionIndex=gap.index;if(k>=0)requestCard=k;say(gap.text,false,gap.key?['row:'+gap.key]:[]);}
+  if(commissionIndex<2)commissionIndex=gap.index;if(k>=0)requestCard=k;say(gap.text,false,gap.key?['row:'+gap.key]:(gap.zones||[]).map(b=>'zone:'+b));}
 // The last challenge is part of every place: the two requests lead straight into it, and the reward waits until it is done.
 const challengeLeft=()=>stage!==2&&campaignOpen(s,stage,2)&&!campaignDone(s,stage,2);
 function toChallenge(){openCommission(stage,2);say('부탁을 해결했어! 이제 마지막 도전으로 이 장소를 완성하자.',true);}
@@ -836,17 +847,18 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     }
     case 'animal-tab':if(OBSERVE_PAIRS[round()].includes(id)){focusForestObservation(id);zoom=false;feedback=null;render();}break;
     // A wrong description sends the learner to the evidence: the specimen zooms to that part. A first-try match is called out.
-    case 'observe':{const o=Object.values(OBSERVATIONS).flat().find(o=>o.id===id);if(!o||s.observed.includes(id))return;const owner=Object.keys(OBSERVATIONS).find(k=>OBSERVATIONS[k].includes(o));
-      if(value&&value!=='right'){relook=id;const tries=s.observeTries??={};if(!s.observed.includes(id))tries[id]='helped';if(owner){s.activeAnimal=owner;focusIndex=OBSERVATIONS[owner].indexOf(o);}const chosen=o.wrong[Number(String(value).split('-')[1])]?.replace(/\.$/,'');return say((chosen?withParticle('‘'+chosen+'’','은/는')+' 그림과 달라. ':'')+'그림에서 '+withParticle(o.look||o.label)+' 크게 확대해 봐. 무엇이 보여?',false,['observe:'+value]);}
+    case 'observe':{const o=Object.values(OBSERVATIONS).flat().find(o=>o.id===id);if(!o||s.observed.includes(id)||relook===id)return;const owner=Object.keys(OBSERVATIONS).find(k=>OBSERVATIONS[k].includes(o));
+      if(value&&value!=='right'){relook=id;const tries=s.observeTries??={};if(!s.observed.includes(id))tries[id]='helped';if(owner){s.activeAnimal=owner;focusIndex=OBSERVATIONS[owner].indexOf(o);}const chosen=o.wrong[Number(String(value).split('-')[1])]?.replace(/\.$/,'');say((chosen?withParticle('‘'+chosen+'’','은/는')+' 그림과 달라. ':'')+'그림에서 '+withParticle(o.look||o.label)+' 크게 확대해 봐. 무엇이 보여?',false,['observe:'+value]);focusLook();return;}
       const fresh=!s.observed.includes(id),tries=s.observeTries??={},first=fresh&&!tries[id];if(!s.observed.includes(id)){s.observed.push(id);tries[id]??='first';}relook=null;feedback=null;render();document.querySelector('#announcer').textContent=first?'한 번에 찾았어! 특징을 기록했어.':tries[id]==='helped'?'다시 보고 찾았어! 특징을 기록했어.':'특징을 기록했어.';if(fresh&&screen==='mission'&&stage===1&&step%2===0&&OBSERVE_PAIRS[round()].includes(owner)&&OBSERVE_REQUIRED[owner]===id)scheduleActivityProgress(continueForest);break;}
     case 'aha-pick':{const o=Object.values(OBSERVATIONS).flat().find(o=>o.id===id);if(!o?.ahaQ||!s.observed.includes(id)||![0,1].includes(Number(value)))break;(s.ahaPicks??={})[id]=Number(value);render();break;}
     case 'zoom':zoom=!zoom;render();break;
     case 'scan-use-image':if(screen==='mission'&&(stage===1&&step%2===0||stage===3&&step<2))fail3d();break;
     case 'scan-reset':viewer?.call('reset');break;
     case 'dome-tilt':toggleTilt(el);break;
+    case 'compare-look':if(screen==='mission'&&stage===1&&step%2===1&&OBSERVE_PAIRS[round()].includes(id)){lookAgain('compare-look',id);modal(`${ANIMALS[id].name} 사진 다시 보기`,`<figure class="look-again-photo">${animal(id,'specimen-photo')}<figcaption>${ANIMALS[id].name}</figcaption></figure><ul class="look-again-notes">${OBSERVATIONS[id].filter(o=>s.observed.includes(o.id)).map(o=>`<li><b>${o.label}</b> ${o.text}</li>`).join('')}</ul><div class="dialog-actions">${btn('다시 고르기','close-dialog','primary','autofocus')}</div>`);}break;
     case 'compare-focus':if(screen==='mission'&&stage===1&&step%2===1&&COMPARE_FOCUS[round()]&&!compareDone(s,round())){compareFocus[round()]=['common','difference'].includes(value)?value:'';feedback=null;render();}break;
     case 'compare-answer':{
-      if(screen!=='mission'||stage!==1||step%2!==1)return;
+      if(screen!=='mission'||stage!==1||step%2!==1||lockedKind()==='compare')return;
       const question=COMPARES[round()].find(q=>q.key===key),answers=s.compares[round()];
       if(!question||answers[key]===`${key}-${question.answer}`)return;
       const option=question.options.find(([candidate])=>value===`${key}-${candidate}`);
@@ -854,7 +866,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
       noteTry(s,`compare:${round()}:${key}`,value===`${key}-${question.answer}`);
       answers[key]=value;
       // First wrong pick on a question points back to the records; the reason sentence (which can give the fact away) comes from the second (A8 wording).
-      if(value!==`${key}-${question.answer}`){const n=(compareMisses[`${round()}:${key}`]=(compareMisses[`${round()}:${key}`]||0)+1);return say(n===1?(key==='common'?'한 번 더 생각해 보자. 이 설명이 두 동물 모두에게 정말 있었는지 관찰 기록에서 확인해 봐.':'한 번 더 생각해 보자. 한 동물에게만 있던 것이 무엇인지 관찰 기록에서 확인해 봐.'):(option[2]||'두 동물의 모습을 다시 살펴봐.'),false,['compare:'+key]);}
+      if(value!==`${key}-${question.answer}`){const n=(compareMisses[`${round()}:${key}`]=(compareMisses[`${round()}:${key}`]||0)+1);lockChoices('compare',['compare-look'],[...OBSERVE_PAIRS[round()]]);say(n===1?(key==='common'?'한 번 더 생각해 보자. 이 설명이 두 동물 모두에게 정말 있었는지 관찰 기록에서 확인해 봐.':'한 번 더 생각해 보자. 한 동물에게만 있던 것이 무엇인지 관찰 기록에서 확인해 봐.'):(option[2]||'두 동물의 모습을 다시 살펴봐.'),false,['compare:'+key]);focusLook();return;}
       playSound(s.soundEnabled,'correct');feedback={good:true,text:option[1],answeredCompare:key};render();
       scheduleActivityProgress(continueForest);break;
     }
@@ -867,9 +879,9 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
       Object.assign(s.firstSort,{criterion:'',answers:{},reason:''});feedback=null;save();render();break;
     }
     case 'first-sort':{
-      if(!firstSortBeat())return;
+      if(!firstSortBeat()||lockedKind()==='compare')return;
       const result=placeFirstSort(s,id,value);if(!result)return;
-      if(result==='wrong')return say(`${ANIMALS[id].name}의 ${withParticle(FIRST_SORT[s.firstSort.criterion].word,'을/를')} 사진에서 다시 살펴봐.`,false,['first:'+id]);
+      if(result==='wrong'){lockChoices('compare',['compare-look'],[id]);say(`${ANIMALS[id].name}의 ${withParticle(FIRST_SORT[s.firstSort.criterion].word,'을/를')} 사진에서 다시 살펴봐.`,false,['first:'+id]);focusLook();return;}
       playSound(s.soundEnabled,'correct');save();
       const now=firstSortStep(s);feedback=now==='reason'?{good:true,text:'같은 기준으로 두 무리로 나눴어! 이유를 한 줄로 남겨 줘.'}:null;render();
       // A fast second tap lands where the field has just appeared: it cannot take focus for a moment, so the keyboard does not jump up.
@@ -905,18 +917,21 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
       cast={...cast,place:where,ran:true,ok:where===place.answer&&cast.part===body.answer};feedback=null;render();progressRequest();break;}
     case 'swim-continue':if(screen==='mission'&&stage===5&&step===0&&swimTest?.crossed){swimTest.go=true;advance();}break;
     case 'swim-retry':if(screen==='mission'&&stage===5&&step===0&&swimTest){swimTest.open=false;repairingWorkshop=true;say(swimTest.why||'부품을 다시 살펴봐.',false,['design:part']);}break;
-    case 'link-part':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||linkDone(id,s.links[id])||!partOptions(id).some(o=>o.value===value))break;s.links[id].body=value;linkTry=null;feedback=null;render();break;}
-    case 'link-try':{const id=linkAnimal(step),held=s.links[id]?.body;if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||!held||linkDone(id,s.links[id]))break;const r=tryCourse(id,held);linkTry={id,part:held,...r};if(r.crossed)crossLink(id);else{feedback=null;render();}break;}
+    case 'link-part':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||lockedKind()==='link'||linkDone(id,s.links[id])||!partOptions(id).some(o=>o.value===value))break;s.links[id].body=value;linkTry=null;feedback=null;render();break;}
+    case 'link-try':{const id=linkAnimal(step),held=s.links[id]?.body;if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||!held||linkDone(id,s.links[id]))break;const r=tryCourse(id,held);linkTry={id,part:held,...r};if(r.crossed)crossLink(id);else{lockChoices('link',['link-look'],['video']);feedback=null;render();focusLook();}break;}
+    case 'link-look':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3))break;lookAgain('link-look','video');const name=ANIMALS[id].name;modal(`${name} 영상 다시 보기`,`<figure class="look-again-video"><video src="${motionVideoURL(id)}" poster="${motionVideoURL(id,'webp')}" muted playsinline autoplay loop controls aria-label="${name} 관찰 영상"></video><figcaption>${withParticle(name,'이/가')} 어느 몸 부분으로 움직이는지 봐.</figcaption></figure><div class="dialog-actions">${btn('다시 고르기','close-dialog','primary','autofocus')}</div>`);break;}
     case 'link':{if(!['frog','crab'].includes(id))break;const l=s.links[id],kind=el.dataset.kind;if(key==='pool'){for(const k of Object.keys(l))if(l[k]===value)delete l[k];}else if(['environment','body','life'].includes(key)){if(kind&&kind!==key)return say(`이 칸에는 ‘${{environment:'사는 곳',body:'몸의 특징',life:'움직이는 방법'}[key]}’ 카드가 들어가.`);l[key]=value;}feedback=null;render();progressAnswer(Object.keys(l).length===3);break;}
     // Holding a part and tapping the one already on the product swaps them (the tap used to pick up the old part instead).
     case 'pick':{const spot=picked?.ref?.startsWith('part-')&&picked.ref!==el.dataset.ref?el.closest?.('.part-spot[data-drop-action="design-part"]'):null;
       if(spot){const {action,dataset}=dropData(picked,spot.dataset);dropCard(action,dataset);return;}
       picked=picked?.ref===el.dataset.ref?null:{...el.dataset};render();break;}
     case 'place':{if(!picked){playSound(s.soundEnabled);toast('먼저 옮길 카드를 눌러 줘.',el);break;}const {action,dataset}=dropData(picked,el.dataset);dropCard(action,dataset);return;}
-    case 'flashlight-clue':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],k=c.clues[Number(value)];if(k){if(s.cases[round()].opened.includes(k.id))modal('발견한 단서',clueFoundView(c,Number(value),true));else act('flashlight-collect',{dataset:{value}});}}break;
-    case 'flashlight-collect':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],a=s.cases[round()],k=c.clues[Number(value)];if(!k)break;const fresh=!a.opened.includes(k.id);if(fresh)a.opened.push(k.id);dialog.close();feedback=null;save();render();if(fresh)playSound(s.soundEnabled,'star');document.querySelector('.flashlight-hotspot[data-value="'+value+'"]')?.focus({preventScroll:true});document.querySelector('#announcer').textContent=k.kind+' 단서를 발견 수첩에 붙였어. '+(a.opened.length<2?'다른 특징도 찾아보자.':'모은 단서에 맞는 동물을 골라 봐.');progressInvestigation();}break;
-    case 'flashlight-guess':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],a=s.cases[round()];if(a.opened.length<2){say('손전등으로 서로 다른 단서를 두 개 이상 찾아 봐.');break;}modal('이 동물은 누구일까?',flashlightGuessView(c,a));}break;
-    case 'case-animal':if(screen==='mission'&&stage===4&&step%2===0&&s.cases[round()].opened.length>=2&&CASES[round()].candidates.includes(id)){s.cases[round()].candidate=id;dialog.close();feedback=null;render();document.querySelector('.flashlight-note:not(.locked)')?.focus();progressInvestigation();}break;
+    case 'flashlight-clue':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],k=c.clues[Number(value)];if(k){if(s.cases[round()].opened.includes(k.id)){lookAgain('flashlight-clue','clue:'+value);modal('발견한 단서',clueFoundView(c,Number(value),true));}else act('flashlight-collect',{dataset:{value}});}}break;
+    case 'flashlight-collect':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],a=s.cases[round()],k=c.clues[Number(value)];if(!k)break;const fresh=!a.opened.includes(k.id);if(fresh){a.opened.push(k.id);lookAgain('flashlight-collect','new');}dialog.close();feedback=null;save();render();if(fresh)playSound(s.soundEnabled,'star');document.querySelector('.flashlight-hotspot[data-value="'+value+'"]')?.focus({preventScroll:true});document.querySelector('#announcer').textContent=k.kind+' 단서를 발견 수첩에 붙였어. '+(a.opened.length<2?'다른 특징도 찾아보자.':'모은 단서에 맞는 동물을 골라 봐.');progressInvestigation();}break;
+    case 'flashlight-guess':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],a=s.cases[round()];if(a.opened.length<2){say('손전등으로 서로 다른 단서를 두 개 이상 찾아 봐.');break;}modal('이 동물은 누구일까?',flashlightGuessView(c,a,lockedKind()==='case-animal'));}break;
+    case 'case-animal':if(screen==='mission'&&stage===4&&step%2===0&&lockedKind()!=='case-animal'&&s.cases[round()].opened.length>=2&&CASES[round()].candidates.includes(id)){const c=CASES[round()],a=s.cases[round()];a.candidate=id;
+      // The hint names the first clue the animal does not fit; with no such clue it asks for one more clue.
+      if(id!==c.animal){const k=a.opened.map(x=>clueOf(c,x)).find(x=>x&&!x.fits.includes(id));lockChoices('case-animal',['flashlight-clue','flashlight-collect'],[k?'clue:'+c.clues.indexOf(k):'new']);}dialog.close();feedback=null;render();document.querySelector('.flashlight-note:not(.locked)')?.focus();progressInvestigation();if(lockedKind()==='case-animal')focusLook();}break;
     case 'case-continue':{
       if(stage!==4||step%2!==0)break;
       const a=s.cases[round()];
@@ -925,11 +940,12 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
       panelPages.set(panelKey('.case-activity'),a.candidate?1:0);render();
       document.querySelector('.flashlight-note:not(.locked):not(.selected)')?.focus();break;
     }
-    case 'case-reset':Object.assign(s.cases[round()],{opened:[],grounds:[],candidate:'',excluded:{}});clueIndex=0;feedback=null;render();break;
+    case 'case-reset':choiceLock=null;Object.assign(s.cases[round()],{opened:[],grounds:[],candidate:'',excluded:{}});clueIndex=0;feedback=null;render();break;
     // Spent energy stays spent even when the answer changes (screen 08); 'case-reset' starts a fresh investigation.
     case 'clue-spend':{const c=CASES[round()],a=s.cases[round()],k=c.clues[Number(value)];if(!k||a.opened.includes(k.id))break;if(a.opened.length>=CLUE_ENERGY)return say('조사 에너지를 다 썼어. 연 단서로 판단하거나 ‘다시 조사’를 눌러 봐.');a.opened.push(k.id);feedback=null;save();render();break;}
-    case 'case-habitat':{const a=s.cases[round()],c=CASES[round()];if(!Object.hasOwn(HABITATS,value))break;noteTry(s,`habitat:${round()}`,value===c.habitat);a.habitat=value;save();if(value!==c.habitat){say('사진 속 풍경과 비교해서 사는 곳을 다시 골라 봐.',false,['case:habitat']);break;}feedback=null;render();progressAnswer(!!a.reason);break;}
-    case 'case-reason':{const a=s.cases[round()],c=CASES[round()];if(a.habitat!==c.habitat||!c.reasons.some(([id])=>id===value))break;a.reason=value;save();feedback=null;render();progressAnswer(true);break;}
+    case 'case-habitat':{const a=s.cases[round()],c=CASES[round()];if(!Object.hasOwn(HABITATS,value)||lockedKind()==='case-life')break;noteTry(s,`habitat:${round()}`,value===c.habitat);a.habitat=value;save();if(value!==c.habitat){lockChoices('case-life',['case-evidence'],['evidence']);say('사진 속 풍경과 비교해서 사는 곳을 다시 골라 봐.',false,['case:habitat']);focusLook();break;}feedback=null;render();progressAnswer(!!a.reason);break;}
+    case 'case-reason':{const a=s.cases[round()],c=CASES[round()];if(a.habitat!==c.habitat||!c.reasons.some(([id])=>id===value)||lockedKind()==='case-life')break;a.reason=value;save();if(value!==c.reason)lockChoices('case-life',['case-evidence'],['evidence']);feedback=null;render();progressAnswer(true);if(lockedKind())focusLook();break;}
+    case 'case-evidence':if(screen==='mission'&&stage===4&&step%2===1){lookAgain('case-evidence','evidence');modal('내가 찾은 증거',journeyEvidenceView(CASES[round()],s.cases[round()]));}break;
     case 'design-problem':{const prior=s.designs[round()].problem;if(!selectDesignProblem(s,round(),value))break;report=null;feedback={good:true,text:`${PROBLEMS[prior]?.product||'이전 초안'} 기록은 그대로 보관했어. ${PROBLEMS[value].product} 초안을 이어서 만들어 봐.`};render();break;}
     case 'source-seen':s.designs[round()].experiment.sourceSeen=true;feedback={good:true,text:'이 특징을 물건의 어느 부분에 쓸까?'};render();break;
     case 'design-choice':if(['feature','structure'].includes(key))s.designs[round()][key]=value;if(key==='feature')s.designs[round()].experiment.sourceSeen=true;s.designs[round()].explanation='';report=null;feedback=null;render();progressWorkshopDesign();break;
