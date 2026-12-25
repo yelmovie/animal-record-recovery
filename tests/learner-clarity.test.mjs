@@ -81,8 +81,9 @@ test('the map corner button points to the next recommended place',()=>{
  assert.match(text(corner),/분류의 정원으로 가기/);assert.match(corner,/data-action="map-select" data-id="2"/);
 });
 
-test('a link check names one slot in one sentence but still marks every slot to fix',()=>{
- const s=freshExpedition(),m=taskMistake(s,3,2);
- assert.equal(m.text,'‘사는 곳’ 칸에 카드를 놓아 줘.');assert.deepEqual(m.wrong,['link:environment','link:body','link:life']);
- s.links.frog={environment:'sea'};assert.equal(taskMistake(s,3,2).text,'‘사는 곳’을 다시 봐. 어느 장소에서 발견했는지 떠올려 봐.');
+test('the frog path hint asks for a body part, then points back at the clip without naming the part',()=>{
+ const s=freshExpedition();assert.equal(taskMistake(s,3,2).text,'몸 부분 하나를 골라 들고 길을 지나가 봐.');
+ s.links.frog={body:'fin'};const m=taskMistake(s,3,2);assert.equal(m.text,'영상에서 개구리가 어느 몸 부분으로 움직였는지 떠올려 봐.');assert.deepEqual(m.wrong,['link:body']);assert.doesNotMatch(m.text,/물갈퀴/);
+ s.links.frog={body:'web'};assert.equal(taskMistake(s,3,2).text,'고른 몸 부분으로 길 끝까지 지나가 봐.');
+ s.links.frog={environment:'pond',body:'web',life:'swim'};assert.equal(taskMistake(s,3,2),null);
 });

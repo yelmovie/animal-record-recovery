@@ -679,21 +679,24 @@ test('backgrounding postpones automatic movement until the activity is visible a
  a.run('document.hidden=false;resumeActivityProgress()');a.flushTimers();assert.equal(a.run('screen'),'reward');assert.equal(a.dialog.open,false);a.run("act('map',{dataset:{}})");assert.equal(a.run('screen'),'map');assert.equal(a.run('selectedStage'),2);
 });
 
-test('screen 07 in 3D: each gate records the same link answer as a card and the activity continues as before',()=>{
+test('screen 07: the frog and crab paths move only with the body part held, in 3D and on the picture screen (item 3)',()=>{
  const state=model.freshExpedition();state.introSeen=true;state.activities=['1-0','1-1','1-2','1-3','1-4','1-5','1-6','1-7','2-0','2-1','2-2','2-3','3-0','3-1'];state.completed=[1,2];state.discovered=model.DISCOVERIES.map(d=>d.id);for(const d of model.DISCOVERIES)state.inquiry.motion[d.animal]=1;state.stage=3;state.step={3:2};
  const a=appHarness({three:true,clock:true,storedRecord:JSON.stringify(state)});a.run('enter(3)');assert.equal(a.run('step'),2);
- assert.match(a.app.innerHTML,/data-3d="linkrun" data-animal="frog"/);assert.ok(!a.app.innerHTML.includes('data-drop-action="link"'),'no card board in 3D');
- assert.match(a.app.innerHTML,/개구리에게 맞는 문으로 걸어가/);
- const o=()=>a.run("opts3d('linkrun')"),wrong=(linkCourse.answerLane('frog',0)+1)%3;
- assert.equal(o().onChoose(0,wrong),false);assert.match(a.app.innerHTML,/link-run-slot[^"]*retry/);assert.ok(!model.restoreExpedition(a.saved).activities.includes('3-2'));
- for(const row of [0,1,2])assert.equal(o().onChoose(row,linkCourse.answerLane('frog',row)),true);
+ assert.match(a.app.innerHTML,/data-3d="linkrun" data-animal="frog"/);assert.ok(!a.app.innerHTML.includes('data-drop-action="link"'),'no card board in 3D');assert.ok(!/문으로|문을 지나/.test(a.app.innerHTML),'no gates');
+ assert.match(a.app.innerHTML,/먼저 몸 부분 하나를 골라 들어/);
+ const o=()=>a.run("opts3d('linkrun')");
+ a.run("act('link-part',{dataset:{value:'fin'}})");assert.equal(o().part,'fin');o().onEnd();assert.ok(!model.restoreExpedition(a.saved).activities.includes('3-2'),'a wrong part never completes the path');
+ o().onStuck();assert.match(a.app.innerHTML,/영상에서 개구리가 무엇으로 물을 밀었는지/);
+ a.run("act('link-part',{dataset:{value:'web'}})");o().onEnd();
  assert.deepEqual(JSON.parse(a.saved).links.frog,{environment:'pond',body:'web',life:'swim'});
  a.flushTimers();assert.ok(model.restoreExpedition(a.saved).activities.includes('3-2'),'the existing rule completes the activity');assert.equal(a.run('step'),3);
  // The crab path follows the frog path directly; it gets its own 3D path, not the frog's.
  assert.match(a.app.innerHTML,/data-3d="linkrun" data-animal="crab"/);assert.equal(a.run("opts3d('linkrun').animal"),'crab');
  assert.match(readFileSync(new URL('../src/adventure-app.js',import.meta.url),'utf8'),/kind==='linkrun'\?kind\+':'\+host\.dataset\.animal/,'a different animal remounts the path');
- // Without 3D the card board is still there, so no device is stuck.
- const off=appHarness({storedRecord:JSON.stringify(state)});off.run('enter(3)');assert.match(off.app.innerHTML,/data-drop-action="link"/);assert.ok(!off.app.innerHTML.includes('data-3d="linkrun"'));
+ // Without 3D the picture screen runs the same rule with one try button, so no device is stuck.
+ const off=appHarness({clock:true,storedRecord:JSON.stringify(state)});off.run('enter(3)');assert.ok(!off.app.innerHTML.includes('data-3d="linkrun"'));assert.match(off.app.innerHTML,/data-action="link-try"/);
+ off.run("act('link-part',{dataset:{value:'claw'}});act('link-try',{dataset:{}})");assert.match(off.app.innerHTML,/물에 밀려 앞으로 가지 않아/);assert.ok(!model.restoreExpedition(off.saved).activities.includes('3-2'));
+ off.run("act('link-part',{dataset:{value:'web'}});act('link-try',{dataset:{}})");off.flushTimers();assert.ok(model.restoreExpedition(off.saved).activities.includes('3-2'));
  // The optional relay challenge is gone everywhere.
  assert.ok(!a.app.innerHTML.includes('relay'));a.run("act('relay-open',{dataset:{}})");assert.equal(a.run('screen'),'mission');
 });

@@ -1,18 +1,18 @@
-// Stage 3 「개구리의 생활」·「게의 생활」 in 3D: the animal walks along a path seen from the side and passes one of three
-// gates in each row (사는 곳 → 몸의 특징 → 움직이는 방법). Gate labels are DOM pins, never text inside the scene.
-// Which gate is right is decided by the app's existing rule through onChoose; movement lives in link-course.js.
+// Stage 3 「개구리의 생활」·「게의 생활」 in 3D: seen from the side, the frog swims a water channel and the crab walks a
+// sand flat to the side, moved only by the body part the learner holds (o.part). Movement and the push-back of water
+// or sand live in link-course.js; there are no gates (2026-12-25).
 // Painted backdrops, tiles and props (assets/relay) are laid over a plain canvas-drawn stage once they have downloaded.
 import {T,texture,blobShadow} from './stage3d.js';
 import {bindDirectionPad,mapKeyDirection} from './map-controls.js';
-import {KEYS,LANES,HALF,OPEN,ROWS,FINISH,START,RUN_ART,rowOptions,passedRows,createRunner,stepRunner} from './link-course.js';
+import {HALF,FINISH,START,RUN_ART,partPower,createRunner,stepRunner} from './link-course.js';
 import {assetURL} from './assets.js';
-import {SPRITES,FRAMES,FOOT,spriteName,spriteFrame,hopLift} from './relay-course.js';
+import {SPRITES,FRAMES,FOOT,spriteName,spriteFrame} from './relay-course.js';
 
 // h: height in the world. foot: empty share under the feet.
 const PICTURES={frog:{url:()=>assetURL('frog'),h:1.45,foot:.1},crab:{url:()=>assetURL('crab'),h:1.9,foot:.2}};
 const WORLD={
  frog:{ground:'grass',backdrop:'backdrop-pond',fence:'hedge',sky:'#cfe7f3',side:'#7a5a3a'},
- crab:{ground:'mud',backdrop:'backdrop-coast',fence:'log',sky:'#cde6f4',side:'#6f5b40'},
+ crab:{ground:'sand',backdrop:'backdrop-coast',fence:'log',sky:'#cde6f4',side:'#6f5b40'},
 };
 const paintedURL=name=>new URL(`../assets/relay/${name}.webp`,import.meta.url).href;
 const plantURL=name=>new URL(`../assets/generated/${name}-web.webp`,import.meta.url).href;
@@ -65,6 +65,8 @@ export function create(host,options){
   // The ground: a path between a far bank and a near edge, running past the finish so the screen never ends.
   const X0=START-30,X1=FINISH+30,BACK=-HALF-12,FRONT=HALF+8;
   slab(X0,X1,-HALF-.6,HALF+.6,0,6,world.ground);
+  // The frog's path is a water channel over the ground.
+  if(animal==='frog')water(X0,X1,-HALF-.6,HALF+.6,.06,'#5fb7d6',.82);
   if(animal==='frog'){
     // Far side: the pond the frog lives by. Near side: a strip of meadow.
     slab(X0,X1,BACK,-HALF-3.6,0,6,'grass');mesh(new T.BoxGeometry(X1-X0,.2,3),lambert('pondbed',{color:'#6f8f84'}),(X0+X1)/2,-1.1,-HALF-2.1);water(X0,X1,-HALF-3.6,-HALF-.6,-.2,'#5fb7d6');
@@ -77,8 +79,6 @@ export function create(host,options){
     for(let i=0;i<22;i++){const x=X0+2+rand()*(X1-X0-4);rock('boulder',x,0,-HALF-1.6-rand()*7,.35+rand()*.5);if(i%2){rock('searock',X0+2+rand()*(X1-X0-4),-.5,HALF+2+rand()*3,.5+rand()*.3);}if(i%3===0)prop('kelp',X0+2+rand()*(X1-X0-4),-1.4,HALF+1.4+rand()*3,1.5,[]);}
     for(let i=0;i<10;i++)mesh(new T.CircleGeometry(.5+rand()*.4,14),lambert('pool',{color:'#7fb9cf'}),X0+2+rand()*(X1-X0-4),.012,-HALF-1.2-rand()*5).rotation.x=-Math.PI/2;
   }
-  // Three light trails, one to each gate, so the choice reads as three ways to go.
-  for(const c of LANES){const m=mesh(new T.PlaneGeometry(X1-X0,1.5),wear(new T.MeshLambertMaterial({transparent:true,opacity:.92}),'sand',X1-X0,1.5),(X0+X1)/2,.012,c);m.rotation.x=-Math.PI/2;m.renderOrder=1;}
   // Path edges: low logs along both sides.
   for(const z of [-HALF-.35,HALF+.35])mesh(new T.BoxGeometry(X1-X0,.22,.24),lambert('log',{color:'#8d6a44'}),(X0+X1)/2,.11,z);
   // One painted backdrop behind everything, mirrored on wide screens.
@@ -87,45 +87,13 @@ export function create(host,options){
   painted(world.backdrop,t=>{const map=Object.assign(t.clone(),{wrapS:T.MirroredRepeatWrapping,needsUpdate:true});map.repeat.x=1.6;map.offset.x=-.3;backdrop=mesh(new T.PlaneGeometry(96,21.6),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false}),0,.2,-36);backdrop.renderOrder=-5;for(const h of plain)h.visible=false;
     const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d');g.drawImage(t.image,0,0,t.image.width,6,0,0,1,1);const [r,gg,b]=g.getImageData(0,0,1,1).data;scene.background=new T.Color(`rgb(${r},${gg},${b})`);});
 
-  // Gate rows. Each lane has a wooden gate; hedges (frog) or driftwood fences (crab) fill the rest of the row.
-  const wood=lambert('gatewood',{color:'#9a7044'}),fenceMat=world.fence==='hedge'?wear(new T.MeshLambertMaterial(),'hedge',6,1,1.2):lambert('drift',{color:'#8d7458'});
-  const shutMat=lambert('shut',{color:'#6d5235'}),wrongMat=lambert('wrong',{color:'#c2643a'}),glow=new T.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:.55,depthWrite:false});
-  const gates=ROWS.map(x=>{
-    const cuts=[-HALF-.6,...LANES.flatMap(c=>[c-OPEN,c+OPEN]),HALF+.6];
-    for(let i=0;i<cuts.length;i+=2){const z0=cuts[i],z1=cuts[i+1];if(z1-z0<.05)continue;const h=world.fence==='hedge'?.95:.7,m=mesh(new T.BoxGeometry(.7,h,z1-z0),fenceMat,x,h/2,(z0+z1)/2);if(world.fence!=='hedge'){m.scale.x=.5;}}
-    return LANES.map(c=>{
-      for(const dz of [-OPEN,OPEN])mesh(new T.BoxGeometry(.22,1.7,.22),wood,x,.85,c+dz);
-      mesh(new T.BoxGeometry(.24,.2,OPEN*2+.3),wood,x,1.72,c);
-      // A board drops into a gate that is not the way on; a soft light marks the gate that was right.
-      const shut=mesh(new T.BoxGeometry(.18,.9,OPEN*2-.1),shutMat,x,.6,c);shut.visible=false;
-      const ring=mesh(new T.RingGeometry(.55,.85,28),glow,x+.6,.03,c);ring.rotation.x=-Math.PI/2;ring.renderOrder=7;ring.visible=false;
-      return {shut,ring,x,z:c,flash:0};
-    });
-  });
+  const wood=lambert('gatewood',{color:'#9a7044'});
   // The finish: a garden arch behind the path after the last row.
   {const x=FINISH+.5,z=-HALF-1.2,posts=[-1.4,1.4].map(dx=>mesh(new T.CylinderGeometry(.13,.15,3,8),wood,x+dx,1.5,z)),top=mesh(new T.TorusGeometry(1.4,.2,8,20,Math.PI),lambert('garland',{color:'#58a55a'}),x,3,z);
     painted('prop-arch',t=>{for(const s of [...posts,top])s.visible=false;mesh(new T.PlaneGeometry(4.4,4.4).translate(0,2.2,0),new T.MeshBasicMaterial({map:t,alphaTest:.5,side:T.DoubleSide}),x,0,z);});}
 
-  // Labels over the gates of the row ahead (DOM, so Korean text stays sharp and readable).
-  const pins=[];
-  function setPins(){
-    pinLayer.replaceChildren();pins.length=0;
-    const row=runner.passed;
-    ROWS.forEach((x,r)=>rowOptions(animal,r).forEach((option,lane)=>{
-      // Only the row ahead is labelled; what was chosen in earlier rows is shown in the slots above the path.
-      if(r!==row)return;
-      const el=document.createElement('span');el.className='link-run-pin';el.textContent=option.label;pinLayer.append(el);
-      // The label hangs on its own gate (never over the trail in front, where the animal stands).
-      pins.push({el,pos:new T.Vector3(x+.35,1.35,LANES[lane])});
-    }));
-    paintGates();
-  }
-  function paintGates(){gates.forEach((row,r)=>row.forEach((g,lane)=>{const right=r<runner.passed&&o.links[KEYS[r]]===rowOptions(animal,r)[lane].value;g.shut.visible=r<runner.passed&&!right;g.ring.visible=right;}));}
-  const v3=new T.Vector3();
-  function drawPins(){const w=canvas.clientWidth,h=canvas.clientHeight;for(const q of pins){v3.copy(q.pos).project(camera);q.el.style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h}px) translate(-50%,-100%)`;const x=(v3.x+1)/2*w;q.el.hidden=v3.z>1||x<60||x>w-60;}}
-
   // The animal.
-  const runner=box.linkRunner=createRunner(passedRows(animal,o.links));
+  const runner=box.linkRunner=createRunner(!!o.done);
   const map=Object.assign(load(p.url()),{wrapS:T.RepeatWrapping}),sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,alphaTest:.35}));sprite.center.set(.5,p.foot);sprite.renderOrder=4;scene.add(sprite);
   const shadow=blobShadow(.6,.3);scene.add(shadow);
   const marker=mesh(new T.RingGeometry(.62,.74,28),new T.MeshBasicMaterial({color:'#fffbe6',transparent:true,opacity:.75,depthWrite:false}),0,.04,0);marker.rotation.x=-Math.PI/2;marker.renderOrder=7;
@@ -136,8 +104,8 @@ export function create(host,options){
   function pose(){
     const still=reduced(),t=clock,sh=sheet?SPRITES[animal]:null,h=sh?sh.h*shrink:p.h,w=sh?h*sh.aspect:p.h*(p.w||1);let y=0,turn=0;
     // The frog hops (legs folded → push → stretched → landing); the crab walks to the side with small steps.
-    if(runner.moving&&!still){if(animal==='frog'){if(sh)y=hopLift(t,.38);else{const k=Math.abs(Math.sin(t*7));y=k*.38;turn=-runner.face*Math.cos(t*7)*.12;}}else{y=Math.abs(Math.sin(t*15))*(sh?.03:.05);turn=Math.sin(t*15)*(sh?.02:.05);}}
-    const face=animal==='crab'?1:runner.face,n=sh?FRAMES:1,frame=sh&&!still?spriteFrame(animal,{kind:animal==='frog'?'jump':'walk',moving:runner.moving},t):0,m=sprite.material.map;
+    if(runner.moving&&!still){if(animal==='frog'){y=.04+Math.abs(Math.sin(t*5))*.06;turn=-runner.face*Math.cos(t*5)*.06;}else{y=Math.abs(Math.sin(t*15))*(sh?.03:.05);turn=Math.sin(t*15)*(sh?.02:.05);}}
+    const face=animal==='crab'?1:runner.face,n=sh?FRAMES:1,frame=sh&&!still?spriteFrame(animal,{kind:animal==='frog'?'swim':'walk',moving:runner.moving},t):0,m=sprite.material.map;
     m.repeat.set(face/n,1);m.offset.set((frame+(face<0?1:0))/n,0);
     sprite.scale.set(w,h,1);sprite.material.rotation=turn;sprite.position.set(runner.x,y,runner.z);
     marker.position.set(runner.x,.04,runner.z);shadow.position.set(runner.x,.03,runner.z);shadow.material.opacity=.3*(1-y);
@@ -160,26 +128,22 @@ export function create(host,options){
   on(document,'keyup',e=>{if(mapKeyDirection(e))letGo('key:'+(e.code||e.key));});
   on(window,'blur',release);on(document,'visibilitychange',()=>{release();if(!document.hidden)request();});
   const input=()=>{const t=now(),d=new Set();for(const [k,h] of held){if(h.until&&t>=h.until){held.delete(k);continue;}d.add(h.dir);}return {x:(d.has('right')?1:0)-(d.has('left')?1:0),z:(d.has('down')?1:0)-(d.has('up')?1:0)};};
-  function choose(row,lane){
-    const ok=!!o.onChoose?.(row,lane);
-    if(!ok){const g=gates[row][lane];g.flash=1;release();pad.clear();}
-    return ok;
-  }
   function frame(now){
     raf=0;if(dead||document.hidden)return;const dt=Math.min(.05,last?(now-last)/1000:0);last=now;clock+=dt;
-    if(running()){const before=runner.passed,out=stepRunner(runner,dt,input(),choose);if(runner.passed!==before)setPins();if(out.end)o.onEnd?.();}
-    // A wrong gate shows a red board for a moment, then goes back to how the row looks.
-    for(const row of gates)for(const g of row)if(g.flash>0){g.flash=Math.max(0,g.flash-dt*1.4);g.shut.visible=true;g.shut.material=g.flash>0?wrongMat:shutMat;if(!g.flash)paintGates();}
+    if(running()){const move=input(),power=partPower(animal,o.part),out=stepRunner(runner,dt,move,power);if(out.end)o.onEnd?.();
+      // Pushing forward with a part that cannot move the animal: after a moment, say why (once per part held).
+      if(power>0&&power<1&&move.x>0){strain+=dt;if(strain>1.2&&told!==o.part){told=o.part;o.onStuck?.();}}else strain=0;}
     if(!reduced())for(const m of waters)m.offset.x=(clock*.04)%1;
-    place(dt);pose();renderer.render(scene,camera);drawPins();request();
+    place(dt);pose();renderer.render(scene,camera);request();
   }
   function request(){if(!raf&&!dead&&!document.hidden)raf=requestAnimationFrame(frame);}
   let size='';
-  function resize(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h||size===w+'x'+h)return;size=w+'x'+h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.25?46:36;camera.updateProjectionMatrix();place(0);pose();renderer.render(scene,camera);drawPins();request();}
+  function resize(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h||size===w+'x'+h)return;size=w+'x'+h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.25?46:36;camera.updateProjectionMatrix();place(0);pose();renderer.render(scene,camera);request();}
   const ro=new ResizeObserver(resize);ro.observe(box);
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!dead)o.onFail?.(new Error('context lost'));});
-  function update(next){o=next;const passed=passedRows(animal,o.links);if(passed>runner.passed){runner.passed=passed;runner.back=ROWS[passed-1]+.6;if(runner.x<runner.back)runner.x=runner.back;}setPins();request();}
-  view.x=Math.max(START+2,runner.x+2.2);host.append(box);setPins();resize();request();
+  let strain=0,told='';
+  function update(next){o=next;if(o.done&&!runner.ended)Object.assign(runner,createRunner(true));request();}
+  view.x=Math.max(START+2,runner.x+2.2);host.append(box);resize();request();
   return {
     attach(h,next){if(box.parentNode!==h)h.append(box);resize();update(next);},
     destroy(){dead=true;cancelAnimationFrame(raf);ro.disconnect();abort.abort();pad.destroy();

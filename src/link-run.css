@@ -41,3 +41,20 @@
 @media (max-width:1100px){.link-run-head h2,.link-run-head .overline{display:none}.link-run-slot strong{font-size:18px}}
 @media (max-height:700px){.run-pad{grid-template:repeat(3,52px)/repeat(3,52px);bottom:40px}.run-dir{width:52px;height:52px}.link-run-help{bottom:40px;font-size:15px}}
 @media (prefers-reduced-motion:reduce){.run-dir.is-held{transform:none}}
+/* Item 3 (2026-12-25): body part cards, and the picture-screen path that runs the same rule */
+.link-parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app #main .link-parts .choice{min-height:56px;font-size:19px}
+.link-run .link-parts{position:absolute;z-index:3;top:84px;left:10px;right:10px}
+.link-run-head p{margin:2px 0 0;font-size:17px}
+#app #main .link-course .link-run-head .animal{width:72px;height:72px}
+.link-course-pic{position:relative;flex:1 1 auto;min-height:180px;border-radius:16px;overflow:hidden;border:2px solid #4a3a22;background:#cfe7f3}
+.link-course-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#app #main .link-course-animal{position:absolute;bottom:10%;left:var(--at);width:clamp(90px,14%,150px);animation:link-go 1.4s ease-out}
+#app #main .link-course-animal .animal{display:block;width:100%;height:auto}
+#app #main .link-course-animal.stuck{animation:link-stuck 1.4s ease-in-out}
+@keyframes link-go{from{left:4%}to{left:var(--at)}}
+@keyframes link-stuck{0%,100%{left:4%}35%{left:9%}}
+.link-course-actions{display:flex;justify-content:center}
+#app #main .link-course-actions .btn{min-height:56px;font-size:20px}
+.link-course-note{margin:0;padding:8px 12px;border-radius:10px;background:#fff1c8;color:#6b5420;font-size:18px}
+@media (prefers-reduced-motion:reduce){#app #main .link-course-animal{animation:none}}

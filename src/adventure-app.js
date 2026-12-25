@@ -22,7 +22,7 @@ import {playSound,silence,playMusic,stopMusic,duckMusic,setMusicVolume,setMusicC
 import {bindRewardSound,rewardSlotsHtml,awardRewardCard,newRewardCards,rewardCardDue} from './village-rewards.js';
 import {enableDrag,dropData} from './drag.js';
 import {can3d,mount3d,disable3d,warm3d} from './view3d.js';
-import {KEYS as LINK_KEYS,rowOptions} from './link-course.js';
+import {partOptions,partPower,crossedLinks,linkDone,stuckReason,tryCourse} from './link-course.js';
 import {RELAY_SECTIONS,relayAnimals,relayCheck,relayCross,relayNext} from './relay.js';
 import {RELAY_TITLE} from './relay-views.js';
 import {COMMISSIONS,ensureCampaign,campaignDraft,requestDraft,pairedOptions,campaignDone,campaignReady,campaignOpen,chooseCommission,claimCommission,claimRequest,campaignHint,runCommissionTrial,restoredPlaces,campaignReport,requestParts,requestCards,cardReady,requestGap,firstOpenCard} from './campaign.js';
@@ -38,7 +38,7 @@ ensureCampaign(s);
 let studentSnapshot=null,autoRun=null,activityTimer=null;
 // relook identifies the observation that needs a reminder after an incorrect choice.
 let clearNpcVoice=null,completionTimer=null,completionRoute=null,pendingRestoration=null;
-let compareFocus={},relayConclusion='',relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
+let compareFocus={},relayConclusion='',linkTry=null,relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
 const failedMotionVideos=new Set();
 let screen='home',stage=s.stage,step=s.step[stage]||0,selectedStage=stage,feedback=null,map=null,arrived=true,activeHabitat='forest',zoom=false,labSummary=false,focusIndex=0,clueIndex=0,motionPhase=0,motionPlaying=false,motionSlow=false,motionRAF=null,motionTime=0,lensPointer=null,sketching=false,stroke=null,report=null,restoredFlash=null,picked=null,viewer=null,tilt=false,questOpen=false,autoEnter=false;
 let mapOverview=restoredPlaces(s).length===STAGES.length,mapPan=false;
@@ -49,7 +49,7 @@ let relay=null;
 // Broadcast cards heard (or skipped) this visit: a finished script waits for its broadcast before the next card opens.
 const heardBroadcasts=new Set(),broadcastKey=card=>[stage,card.part,card.animal||card.rows.map(r=>r.key).join('+')].join(':');
 const round=()=>Math.floor(step/2);
-const view=()=>({relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
+const view=()=>({linkTry,relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
 function save(){
   s.stage=stage;s.step[stage]=step;
   if(studentSnapshot){const status=document.querySelector('.save-label');if(status)status.textContent='교사용 미리보기 · 학생 기록 보존 중';return;}
@@ -316,14 +316,11 @@ function opts3d(kind){
       onLook(zone){if(!DOME_ZONES[zone])return;stopMotion();looked.add(zone);activeHabitat=zone;feedback=null;playSound(s.soundEnabled);render();document.querySelector('#announcer').textContent=domeCaption(s,DOME_ZONES[zone]);},
       targets:list.map(d=>({id:d.id,animal:d.animal,habitat:d.habitat,name:ANIMALS[d.animal].name,found:s.discovered.includes(d.id)})),
       onFind(id){const d=DISCOVERIES.find(x=>x.id===id);if(!d)return;stopMotion();activeHabitat=d.habitat;playSound(s.soundEnabled,s.discovered.includes(id)?undefined:'correct');act('discover',{dataset:{id}});document.querySelector('#announcer').textContent=`${withParticle(ANIMALS[d.animal].name)} 찾았어! 움직임을 살펴봐.`;}};}
-  // Screen 07 in 3D: each gate is a card choice, judged and recorded by the same 'link' action as the cards.
+  // Screen 07 in 3D (item 3, 2026-12-25): the part held moves the animal; crossing fills the record.
   if(kind==='linkrun'){const id=linkAnimal(step);
-    return {animal:id,links:{...s.links[id]},onFail:fail3d,
-      onChoose(row,lane){const key=LINK_KEYS[row],option=rowOptions(id,row)[lane];if(screen!=='mission'||stage!==3||!option)return false;
-        act('link',{dataset:{id,key,value:option.value,kind:key}});const ok=s.links[id][key]===option.value&&option.value===LINKS[id].answer[row];
-        if(!ok){const m=taskMistake(s,stage,step);say(m?.text||'다른 문을 골라 봐.',false,m?.wrong||[]);return false;}
-        playSound(s.soundEnabled,'correct');if(!taskReady(s,stage,step)){feedback={good:true,text:`‘${['사는 곳','몸의 특징','움직이는 방법'][row]}’ 문을 지났어! 다음 줄로 가 보자.`};render();document.querySelector('#announcer').textContent=feedback.text;}
-        return true;}};}
+    return {animal:id,part:s.links[id]?.body||'',done:linkDone(id,s.links[id]),onFail:fail3d,
+      onStuck(){if(screen==='mission'&&stage===3)say(stuckReason(id,s.links[id]?.body),false,['link:body']);},
+      onEnd(){if(screen==='mission'&&stage===3)crossLink(id);}};}
   if(kind==='relay'&&relay){const run=relay;if(s.soundEnabled)preloadSounds(['jump']);
     return {section:run.section,animal:run.animal,phase:run.phase,token:run.token,onFail:fail3d,
       onPiece(){playSound(s.soundEnabled,'star');},
@@ -540,6 +537,8 @@ function resumeActivityProgress(){
     // The workshop moves only on the learner's own button.
   }else if(taskReady(s,stage,step))scheduleActivityProgress(stage===2&&step===0?continueGarden:advance);
 }
+// Frog and crab paths: crossing with the right part fills 사는 곳 · 몸 · 움직이는 방법 at once.
+function crossLink(id){if(partPower(id,s.links[id]?.body)!==1||linkDone(id,s.links[id]))return;s.links[id]=crossedLinks(id);playSound(s.soundEnabled,'correct');feedback=null;render();progressAnswer(true);}
 function progressAnswer(showError=false){
   if(screen!=='mission')return;
   if(taskReady(s,stage,step)){scheduleActivityProgress(advance);return;}
@@ -895,6 +894,8 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'criterion':if(round()===1&&s.criteria[1]!==value){s.sorts[1]={};s.inquiry.reclass[1]={prediction:'',revealed:false};s.inquiry.verify[1].checked='';}s.criteria[round()]=value;feedback=null;render();break;
     case 'habitat':{stopMotion();if(Object.hasOwn(HABITATS,id)||Object.hasOwn(DOME_ZONES,id))activeHabitat=id;const d=DISCOVERIES.slice(step*3,step*3+3).find(x=>x.habitat===id);if(d&&!s.discovered.includes(d.id))s.discovered.push(d.id);if(DOME_ZONES[id])looked.add(id);feedback=null;render();break;}
     case 'discover':{const d=DISCOVERIES.find(x=>x.id===id);if(!d)return;if(!s.discovered.includes(id))s.discovered.push(id);feedback=null;render();break;}
+    case 'link-part':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||linkDone(id,s.links[id])||!partOptions(id).some(o=>o.value===value))break;s.links[id].body=value;linkTry=null;feedback=null;render();break;}
+    case 'link-try':{const id=linkAnimal(step),held=s.links[id]?.body;if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||!held||linkDone(id,s.links[id]))break;const r=tryCourse(id,held);linkTry={id,part:held,...r};if(r.crossed)crossLink(id);else{feedback=null;render();}break;}
     case 'link':{if(!['frog','crab'].includes(id))break;const l=s.links[id],kind=el.dataset.kind;if(key==='pool'){for(const k of Object.keys(l))if(l[k]===value)delete l[k];}else if(['environment','body','life'].includes(key)){if(kind&&kind!==key)return say(`이 칸에는 ‘${{environment:'사는 곳',body:'몸의 특징',life:'움직이는 방법'}[key]}’ 카드가 들어가.`);l[key]=value;}feedback=null;render();progressAnswer(Object.keys(l).length===3);break;}
     // Holding a part and tapping the one already on the product swaps them (the tap used to pick up the old part instead).
     case 'pick':{const spot=picked?.ref?.startsWith('part-')&&picked.ref!==el.dataset.ref?el.closest?.('.part-spot[data-drop-action="design-part"]'):null;

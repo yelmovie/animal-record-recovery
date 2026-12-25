@@ -406,8 +406,11 @@ export function taskMistake(s,stage,step){
     if(v.checked!==v.fix)return {text:'고친 기준으로 ‘다시 검증’을 눌러 세 결과가 같은지 확인해 봐.',wrong:[]};return null;}
   if(stage===3&&step<2){const list=DISCOVERIES.slice(step*3,step*3+3),unseen=list.filter(d=>!s.discovered.includes(d.id));if(unseen.length)return {text:`아직 찾지 않은 곳: ${unseen.map(d=>HABITATS[d.habitat].name).join(', ')}`,wrong:[]};const left=list.filter(d=>s.inquiry.motion[d.animal]!==MOTION_KEY_FRAME);return left.length?{text:left.map(d=>`${ANIMALS[d.animal].name}: 영상을 재생하고 전시 사진 한 장을 찍어 봐.`).join(' '),wrong:[]}:null;}
   if(stage===3&&step===4)return s.relay?.done?null:{text:'길마다 그곳에서 만난 동물을 골라 네 곳을 끝까지 지나가 봐.',wrong:[]};
-  if(stage===3){const id=linkAnimal(step),keys=['environment','body','life'],cols=['사는 곳','몸의 특징','움직이는 방법'],tips=['어느 장소에서 발견했는지 떠올려 봐.','움직일 때 어느 몸 부분을 썼는지 떠올려 봐.','그 몸 부분으로 어떻게 움직였는지 떠올려 봐.'],bad=keys.map((k,i)=>({k,i})).filter(({k,i})=>s.links[id][k]!==LINKS[id].answer[i]);// One short sentence about the first slot to fix; every slot still to fix stays marked.
-    const first=bad[0];return bad.length?{text:s.links[id][first?.k]?`‘${cols[first.i]}’을 다시 봐. ${tips[first.i]}`:`‘${cols[first.i]}’ 칸에 카드를 놓아 줘.`,wrong:bad.map(({k})=>'link:'+k)}:null;}
+  // 2026-12-25 (item 3): the frog and crab paths ask only for the body part held; crossing fills the other two.
+  if(stage===3){const id=linkAnimal(step),held=s.links[id].body;if(LINKS[id].answer.every((v,i)=>s.links[id][['environment','body','life'][i]]===v))return null;
+    if(!held)return {text:'몸 부분 하나를 골라 들고 길을 지나가 봐.',wrong:[]};
+    if(held!==LINKS[id].answer[1])return {text:`영상에서 ${withParticle(ANIMALS[id].name,'이/가')} 어느 몸 부분으로 움직였는지 떠올려 봐.`,wrong:['link:body']};
+    return {text:'고른 몸 부분으로 길 끝까지 지나가 봐.',wrong:[]};}
   if(stage===4){const c=CASES[round],a=s.cases[round],names=ids=>ids.map(id=>ANIMALS[id].name).join(', ');
     if(step%2===0||!groundsReady(c,a)){
       if(!a.opened.length)return {text:'손전등으로 반짝이는 곳을 비추고, 발견한 특징을 수첩에 붙여 봐.',wrong:[]};
