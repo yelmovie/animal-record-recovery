@@ -402,7 +402,7 @@ export function taskMistake(s,stage,step){
     if(!v.ran)return {text:'먼저 ‘검증 실행’을 눌러 세 연구원의 결과를 확인해 봐.',wrong:[]};
     if(v.cause!=='opinion'){const c=CAUSES.find(x=>x[0]===v.cause);return {text:c?c[2]:'결과가 왜 달라졌는지 골라 줘.',wrong:['verify:cause']};}
     if(!OBSERVABLE.includes(v.fix))return {text:v.fix?`‘${CRITERIA[v.fix]}’도 사람마다 답이 달라. 몸에서 확인할 수 있는 기준을 골라 봐.`:'누가 봐도 같은 답이 나오는 기준으로 고쳐 줘.',wrong:['verify:fix']};
-    if(!splitsAnimals(v.fix))return {text:`‘${CRITERIA[v.fix]}’로 나누면 여섯 마리가 모두 ${SORT_ANIMALS.some(id=>ANIMALS[id][v.fix])?'O':'X'} 칸에 들어가. 동물이 두 무리로 나뉘는 기준을 골라 봐.`,wrong:['verify:fix']};
+    if(!splitsAnimals(v.fix))return {text:`‘${CRITERIA[v.fix]}’로 나누면 아홉 마리가 모두 ${SORT_ANIMALS.some(id=>ANIMALS[id][v.fix])?'O':'X'} 칸에 들어가. 동물이 두 무리로 나뉘는 기준을 골라 봐.`,wrong:['verify:fix']};
     if(v.checked!==v.fix)return {text:'고친 기준으로 ‘다시 검증’을 눌러 세 결과가 같은지 확인해 봐.',wrong:[]};return null;}
   if(stage===3&&step<2){const list=DISCOVERIES.slice(step*3,step*3+3),unseen=list.filter(d=>!s.discovered.includes(d.id));if(unseen.length)return {text:`아직 찾지 않은 곳: ${unseen.map(d=>HABITATS[d.habitat].name).join(', ')}`,wrong:[]};const left=list.filter(d=>s.inquiry.motion[d.animal]!==MOTION_KEY_FRAME);return left.length?{text:left.map(d=>`${ANIMALS[d.animal].name}: 영상을 재생하고 전시 사진 한 장을 찍어 봐.`).join(' '),wrong:[]}:null;}
   if(stage===3&&step===4)return s.relay?.done?null:{text:'길마다 그곳에서 만난 동물을 골라 네 곳을 끝까지 지나가 봐.',wrong:[]};

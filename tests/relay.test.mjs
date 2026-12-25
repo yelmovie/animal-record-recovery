@@ -82,3 +82,10 @@ test('the run screen offers a labelled direction pad and one action button only 
  assert.doesNotMatch(jump+swim+fly+done,/\d+\s*(초|점|등|위)\b|기록 시간|순위/);
  const flat=runView(s,{phase:'ready',animal:'rabbit'},false);assert.match(flat,/이 길 지나가기/);assert.doesNotMatch(flat,/data-3d|data-relay-dir/);
 });
+
+test('the relay finish asks what differed on each path before it states the conclusion',()=>{
+ const s=freshExpedition(),done={relay:{section:0,phase:'done',used:{}}},line=/사는 곳마다 만난 동물이 다르고/;
+ const ask=relayView(s,{...done,relayConclusion:''});assert.match(ask,/길마다 무엇이 달랐어\?/);assert.doesNotMatch(ask,line);
+ const wrong=relayView(s,{...done,relayConclusion:'color'});assert.match(wrong,/길 이름과 몸 부분을 다시 견줘 봐/);assert.doesNotMatch(wrong,line);
+ const right=relayView(s,{...done,relayConclusion:'place-part'});assert.match(right,line);assert.doesNotMatch(right,/길마다 무엇이 달랐어\?/);
+});

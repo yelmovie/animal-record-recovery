@@ -38,7 +38,7 @@ ensureCampaign(s);
 let studentSnapshot=null,autoRun=null,activityTimer=null;
 // relook identifies the observation that needs a reminder after an incorrect choice.
 let clearNpcVoice=null,completionTimer=null,completionRoute=null,pendingRestoration=null;
-let compareFocus={},relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
+let compareFocus={},relayConclusion='',relook=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
 const failedMotionVideos=new Set();
 let screen='home',stage=s.stage,step=s.step[stage]||0,selectedStage=stage,feedback=null,map=null,arrived=true,activeHabitat='forest',zoom=false,labSummary=false,focusIndex=0,clueIndex=0,motionPhase=0,motionPlaying=false,motionSlow=false,motionRAF=null,motionTime=0,lensPointer=null,sketching=false,stroke=null,report=null,restoredFlash=null,picked=null,viewer=null,tilt=false,questOpen=false,autoEnter=false;
 let mapOverview=restoredPlaces(s).length===STAGES.length,mapPan=false;
@@ -49,7 +49,7 @@ let relay=null;
 // Broadcast cards heard (or skipped) this visit: a finished script waits for its broadcast before the next card opens.
 const heardBroadcasts=new Set(),broadcastKey=card=>[stage,card.part,card.animal||card.rows.map(r=>r.key).join('+')].join(':');
 const round=()=>Math.floor(step/2);
-const view=()=>({compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
+const view=()=>({relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
 function save(){
   s.stage=stage;s.step[stage]=step;
   if(studentSnapshot){const status=document.querySelector('.save-label');if(status)status.textContent='교사용 미리보기 · 학생 기록 보존 중';return;}
@@ -823,6 +823,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'relay-repick':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='ready'){relay.phase='pick';relay.animal='';relay.note='';render();}break;
     // Without 3D the picked animal crosses its place at once; with 3D the learner walks it there.
     case 'relay-go':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='ready'){if(!can3d()){crossRelaySection(relay);break;}relay.phase='run';relay.hint=false;relay.token++;render();document.activeElement?.blur?.();}break;
+    case 'relay-conclude':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='done'&&['place-part','color','size'].includes(value)){relayConclusion=value;render();}break;
     case 'relay-again':if(screen==='mission'&&stage===3&&step===4&&relay?.phase==='done'){relay={section:0,phase:'pick',animal:'',note:'',wrong:'',hint:false,token:relay.token+1,used:{}};render();}break;
     case 'broadcast-next':if(screen==='commission'){const card=requestCards(s,stage,requestParts(stage,commissionIndex))[requestCard];if(card?.kind==='broadcast'&&cardReady(s,stage,card)){heardBroadcasts.add(broadcastKey(card));feedback=null;progressRequest();}}break;
     case 'advance':advance();break;

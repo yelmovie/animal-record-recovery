@@ -2,9 +2,12 @@
 import {ANIMALS,HABITATS,motionOpen} from './expedition.js';
 import {MOTIONS,normalizeMotionPhoto} from './inquiry.js';
 import {RELAY_SECTIONS,RELAY_CONTROLS,relayAnimals,relayKind} from './relay.js';
-import {animal,mori,icon,btn,esc,withParticle} from './presentation.js';
+import {animal,mori,icon,btn,choice,esc,withParticle} from './presentation.js';
+import {shuffled} from './choice-order.js';
 
 export const RELAY_TITLE='세 곳 이어달리기';
+// The closing line waits for the learner's own answer (2026-12-25); a wrong pick only points back at the list.
+export const RELAY_CONCLUSION=[['place-part','사는 곳과 움직일 때 쓰는 몸 부분'],['color','동물의 몸 색깔'],['size','동물의 몸 크기']];
 const part=(s,id)=>motionOpen(s,id)||s.adminUnlocked?MOTIONS[id].part:'';
 function card(s,id,v){
  const photo=normalizeMotionPhoto(s.inquiry?.motionPhotos?.[id]),name=ANIMALS[id].name;
@@ -25,7 +28,7 @@ export function relayView(s,view){
  }else if(v.phase==='ready'){
   panel=`<section class="relay-panel relay-ready" aria-labelledby="relay-title"><p class="overline">${v.section+1}/${RELAY_SECTIONS.length} 구간 · ${section.title}</p><div class="relay-ready-animal">${animal(id)}<div><h2 id="relay-title">${ANIMALS[id].name}, 준비됐어!</h2><p>${esc(v.note)}</p></div></div>${flat?'':`<p class="relay-how">${icon('arrow')} ${control.help}</p>`}<div class="relay-actions">${btn('다른 동물 고르기','relay-repick','quiet')}${btn(`${flat?'이 길 지나가기':'출발'} ${icon('arrow')}`,'relay-go','primary action-cue','autofocus')}</div></section>`;
  }else if(v.phase==='done'){
-  panel=`<section class="relay-panel relay-done" aria-labelledby="relay-title"><p class="overline">네 곳을 모두 지났어</p><h2 id="relay-title">${RELAY_TITLE} 완주!</h2><ul class="relay-result">${RELAY_SECTIONS.map(x=>{const a=v.used?.[x.id]||s.relay?.picks?.[x.id];return a?`<li>${animal(a)}<span><b>${x.title}</b>${ANIMALS[a].name}${part(s,a)?` · ${part(s,a)}`:''}</span></li>`:'';}).join('')}</ul><p>사는 곳마다 만난 동물이 다르고, 움직일 때 쓰는 몸 부분도 달랐어.</p><div class="relay-actions">${btn('다른 동물로 다시 하기','relay-again','secondary')}</div></section>`;
+  panel=`<section class="relay-panel relay-done" aria-labelledby="relay-title"><p class="overline">네 곳을 모두 지났어</p><h2 id="relay-title">${RELAY_TITLE} 완주!</h2><ul class="relay-result">${RELAY_SECTIONS.map(x=>{const a=v.used?.[x.id]||s.relay?.picks?.[x.id];return a?`<li>${animal(a)}<span><b>${x.title}</b>${ANIMALS[a].name}${part(s,a)?` · ${part(s,a)}`:''}</span></li>`:'';}).join('')}</ul>${view.relayConclusion==='place-part'?'<p class="relay-conclusion">'+icon('check')+' 사는 곳마다 만난 동물이 다르고, 움직일 때 쓰는 몸 부분도 달랐어.</p>':`<div class="relay-conclude"><h3>길마다 무엇이 달랐어?</h3><div class="inline-options">${shuffled('relay-conclude',RELAY_CONCLUSION).map(([value,label])=>choice(label,'relay-conclude',value,view.relayConclusion===value)).join('')}</div>${view.relayConclusion?`<p class="relay-note" role="status">위 목록에서 길 이름과 몸 부분을 다시 견줘 봐.</p>`:''}</div>`}<div class="relay-actions">${btn('다른 동물로 다시 하기','relay-again','secondary')}</div></section>`;
  }
  const run=v.phase==='run'&&!flat;
  const now=run?`<aside class="relay-now" role="status">${animal(id)}<div><b>${ANIMALS[id].name}</b>${part(s,id)?`<span>움직이는 몸 부분 <strong>${part(s,id)}</strong></span>`:''}</div></aside>${v.hint?`<div class="relay-hint" role="status">${mori(2)}<p>${control.hint}</p></div>`:`<p class="relay-help">${control.help}</p>`}`:'';
