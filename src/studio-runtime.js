@@ -2,12 +2,13 @@ import {normalizeStudio,studioShape,studioDrawingNext,studioIntroNext} from './s
 import {studioArtwork,studioIntroGuidance} from './studio-views.js';
 import {workshopArrow} from './presentation.js';
 import {strokeMarkup,drawStudioStroke,hsvToHex,hexToHsv} from './studio-brush.js';
+import {hands} from './drag.js';
 
 const clamp=(n,max)=>Math.max(0,Math.min(max,n));
 export function mountStudio(root,{getStudio,onChange,onDownload}={}){
  const host=root.querySelector('[data-studio]');if(!host)return ()=>{};
  const surface=host.querySelector('[data-studio-surface]'),live=host.querySelector('[data-studio-live]'),wheel=host.querySelector('[data-studio-wheel]');
- let settings={...normalizeStudio(getStudio()).tools},hsv=hexToHsv(settings.color),current=null,pointer=null,wheelPointer=null,redo=[],disposed=false;
+ let settings={...normalizeStudio(getStudio()).tools},hsv=hexToHsv(settings.color),wheelPointer=null,redo=[],disposed=false;
  const state=()=>normalizeStudio(getStudio());
  const status=message=>{const el=host.querySelector('[data-studio-status]');if(el)el.textContent=message;};
  const buttons=()=>{host.querySelector('[data-studio-action="undo"]')?.toggleAttribute('disabled',!state().strokes.length);host.querySelector('[data-studio-action="redo"]')?.toggleAttribute('disabled',!redo.length);};
@@ -54,12 +55,11 @@ export function mountStudio(root,{getStudio,onChange,onDownload}={}){
  const saveTools=()=>{const s=state();s.tools={...settings};onChange(normalizeStudio(s));controls();};
  const changeColor=()=>{settings.color=hsvToHex(hsv.h,hsv.s,hsv.v);if(settings.tool==='eraser')settings.tool='pen';saveTools();};
  const point=e=>{const box=surface.getBoundingClientRect();return {x:Math.round(clamp((e.clientX-box.left)/box.width*1000,1000)),y:Math.round(clamp((e.clientY-box.top)/box.height*650,650))};};
- const paint=()=>{if(current&&live)live.innerHTML=strokeMarkup(current);};
- // Every finger on the paper waits in starts and the first one that really moves draws, so a resting palm does not hold the pen.
- const starts=new Map(),moved=(stroke,p=stroke.points.at(-1))=>Math.hypot(p.x-stroke.points[0].x,p.y-stroke.points[0].y)>12;
- const finish=e=>{starts.delete(e?.pointerId);if(pointer===null||e?.pointerId!==undefined&&e.pointerId!==pointer)return;const id=pointer;pointer=null;starts.clear();const stroke=current;current=null;if(surface.hasPointerCapture?.(id))surface.releasePointerCapture(id);if(live)live.innerHTML='';if(stroke?.points.length){const s=state();s.strokes.push(stroke);redo=[];save(s);status('그림을 보관했어. 계속 그려도 좋아.');}};
- const down=e=>{if(pointer!==null&&moved(current)||e.button!==0)return;e.preventDefault();if(state().strokes.length>=160){status('선은 160개까지 그릴 수 있어. 더 그리려면 되돌리기로 선을 줄여 줘.');return;}pointer=e.pointerId;current={...settings,color:settings.tool==='eraser'?'#ffffff':settings.color,points:[point(e)]};starts.set(pointer,current);try{surface.setPointerCapture(pointer);}catch{}host.querySelector('[data-studio-empty]')?.setAttribute('hidden','');paint();};
- const move=e=>{if(e.pointerId!==pointer){const waiting=starts.get(e.pointerId);if(!waiting||moved(current)||!moved(waiting,point(e)))return;pointer=e.pointerId;current=waiting;}if(!current)return;e.preventDefault();const coalesced=e.getCoalescedEvents?.(),samples=coalesced?.length?coalesced:[e];for(const sample of samples){const p=point(sample),last=current.points.at(-1);if(Math.hypot(p.x-last.x,p.y-last.y)<1.5)continue;if(current.points.length>=248)current.points=current.points.filter((_,i)=>i%2===0);current.points.push(p);}paint();};
+ // Every finger on the paper keeps its own line; only the line of the finger at work is shown and kept.
+ const fingers=hands(),paint=()=>{const at=fingers.lead();if(at&&live)live.innerHTML=strokeMarkup(at.stroke);};
+ const finish=e=>{const at=e?.pointerId===undefined?fingers.lead():fingers.up(e)?.lead;if(!at)return;fingers.clear();const {id,stroke}=at;if(surface.hasPointerCapture?.(id))surface.releasePointerCapture(id);if(live)live.innerHTML='';if(stroke?.points.length){const s=state();s.strokes.push(stroke);redo=[];save(s);status('그림을 보관했어. 계속 그려도 좋아.');}};
+ const down=e=>{if(e.button!==0)return;e.preventDefault();if(state().strokes.length>=160){status('선은 160개까지 그릴 수 있어. 더 그리려면 되돌리기로 선을 줄여 줘.');return;}fingers.down(e,{stroke:{...settings,color:settings.tool==='eraser'?'#ffffff':settings.color,points:[point(e)]}});try{surface.setPointerCapture(e.pointerId);}catch{}host.querySelector('[data-studio-empty]')?.setAttribute('hidden','');paint();};
+ const move=e=>{const stroke=fingers.move(e)?.stroke;if(!stroke)return;e.preventDefault();const coalesced=e.getCoalescedEvents?.(),samples=coalesced?.length?coalesced:[e];for(const sample of samples){const p=point(sample),last=stroke.points.at(-1);if(Math.hypot(p.x-last.x,p.y-last.y)<1.5)continue;if(stroke.points.length>=248)stroke.points=stroke.points.filter((_,i)=>i%2===0);stroke.points.push(p);}paint();};
  const pickWheel=e=>{const r=wheel.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);hsv.h=(Math.atan2(x,-y)*180/Math.PI+360)%360;hsv.s=Math.min(100,Math.hypot(x,y)*100);changeColor();};
  const wheelDown=e=>{if(e.button!==0||wheelPointer!==null)return;e.preventDefault();wheelPointer=e.pointerId;try{wheel.setPointerCapture(e.pointerId);}catch{}pickWheel(e);};
  const wheelMove=e=>{if(e.pointerId===wheelPointer){e.preventDefault();pickWheel(e);}};

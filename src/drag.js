@@ -46,5 +46,30 @@ export function enableDrag(root,onDrop){
   root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
   root.addEventListener('click',e=>{if(suppress){e.stopPropagation();e.preventDefault();}},true);
 }
+// The fingers on one drawing paper or lens. The one that has gone farthest is at work, so a palm that rests or slides a
+// little does not hold the pen; while none has really moved, the newest is. A new first touch means the old ones were lost.
+export function hands(){
+  const all=new Map(),lead=()=>[...all.values()].reduce((a,h)=>a&&a.far>h.far?a:h,null);
+  return {lead,clear:()=>all.clear(),
+    down(e,own){if(e.isPrimary)for(const h of all.values())if(h.type===e.pointerType)all.delete(h.id);all.set(e.pointerId,{...own,id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,far:0});},
+    move(e){const h=all.get(e.pointerId);if(h){const d=Math.hypot(e.clientX-h.x,e.clientY-h.y);if(d>12&&d>h.far)h.far=d;}return h;},
+    // Lifting the finger at work ends the work for all; lifting another drops only that one.
+    up(e){const h=all.get(e.pointerId);if(!h)return null;const done=h===lead(),dropped=done?[...all.values()].filter(o=>o!==h):[h];if(done)all.clear();else all.delete(h.id);return {lead:done?h:null,dropped};}};
+}
+// Where nothing under the finger can scroll, its slide must not become a page pan: the browser then cancels every finger on
+// the screen and reports no new one, so a sliding palm would stop the hand that draws or drags. Two fingers still zoom.
+export function refusePan(root){
+  if(typeof root?.addEventListener!=='function')return;
+  const over=(style,size,room)=>/auto|scroll/.test(style)&&size>room+1;
+  const still=el=>{
+    if(globalThis.visualViewport?.scale>1.01||!el.closest?.('.mission-page,.commission-page')||el.closest('input,textarea,select,video')||document.scrollingElement.scrollHeight>innerHeight+1)return false;
+    for(;el;el=el.parentElement){const s=getComputedStyle(el);if(over(s.overflowY,el.scrollHeight,el.clientHeight)||over(s.overflowX,el.scrollWidth,el.clientWidth))return false;}
+    return true;
+  };
+  // Once a lone finger has been held back, the fingers that join it are too, until all are lifted.
+  let held=false;
+  root.addEventListener('touchstart',e=>{if(e.touches.length===1)held=false;},{passive:true});
+  root.addEventListener('touchmove',e=>{if(!e.cancelable)return;if(e.touches.length===1)held=still(e.target);if(held)e.preventDefault();},{passive:false});
+}
 // The action a drop or a tap-placement runs, and the dataset it receives.
 export const dropData=(card,zone)=>({action:zone.dropAction,dataset:{id:card.id||zone.id,value:card.value||zone.zone,key:zone.key,kind:card.kind}});
