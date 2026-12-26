@@ -1691,13 +1691,14 @@ dialog .look-again-notes{margin:6px 0 10px;padding-left:1.2em;text-align:left;fo
  #app .mission-page .design-bench:has(>.assembly)>h2{grid-area:1/1/2/3;justify-self:start;max-width:100%;padding-inline:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #app .mission-page .design-bench:has(>.assembly)>.bench-status{display:contents}
  #app .mission-page .design-bench:has(>.assembly) .work-status{grid-area:1/3;align-self:center}
- #app .mission-page .design-bench:has(>.assembly) .design-checklist{grid-area:2/1;flex-flow:column;gap:4px;margin:0 0 2px}
- #app .mission-page .design-bench:has(>.assembly) .design-checklist li{min-height:26px;padding:2px 8px;line-height:1.2;white-space:nowrap}
+ #app .mission-page .design-bench:has(>.assembly) .design-checklist{grid-area:2/1;flex-flow:column;gap:2px;margin:0}
+ #app .mission-page .design-bench:has(>.assembly) .design-checklist li{min-height:26px;padding:0 8px;line-height:1.2;white-space:nowrap}
  #app #main#main .activity-workspace>.design-bench>.sketch-actions{grid-area:3/1;flex-direction:column;align-self:start;gap:4px;margin:0}
- #app .mission-page .design-bench>.sketch-actions .btn{min-height:44px;padding:1px 8px 3px;line-height:1.15;white-space:normal}
+ #app .mission-page .design-bench>.sketch-actions .btn{min-height:44px;padding:2px 8px 0;line-height:1.1;white-space:normal}
  #app .mission-page .activity-workspace>.design-bench>.assembly{grid-area:2/2/4/4;justify-self:center;width:auto;max-width:100%;height:calc(100% - 10px);max-height:none}
  #app #main .design-bench .part-spot.filled:is([data-key=toe],[data-key=heel]){transform:translate(-50%,-72%)}
- #app #main.stage-5 .design-bench>.assembly>.workshop-guide{inset-block:auto calc(100% + 4px);inset-inline:auto 0;max-width:none;white-space:nowrap}
+ #app #main.stage-5 .design-bench>.assembly>.workshop-guide{inset-block:auto calc(100% + 4px);inset-inline:auto 0;width:max-content;max-width:180px;line-height:1.2;padding-block:1px}
+ #app #main .design-bench:has(>.assembly>.workshop-guide) .work-status{visibility:hidden}
  #app #main.stage-5 .assembly>.workshop-guide>.workshop-arrow{display:none}
  #app #main .activity-workspace>.design-options.paged-panel{top:68px!important;bottom:92px;max-height:calc(var(--app-height,100dvh) - 160px)!important;padding:4px 10px;gap:3px}
  #app #main .design-options.paged-panel>.panel-tabs .btn{padding-block:0;line-height:1.1}
@@ -1707,5 +1708,6 @@ dialog .look-again-notes{margin:6px 0 10px;padding-left:1.2em;text-align:left;fo
  #app .mission-page .design-options .part-pool .part-card{flex-direction:column;justify-content:center;gap:0;min-height:0;padding:2px;text-align:center}
  #app .mission-page .design-options .part-pool .part-card>svg{width:44px;height:26px}
  #app .mission-page .design-options .part-pool .part-card>span{line-height:1.15}
- #app .mission-page .design-options .part-tip{margin:0;line-height:1.3}
+ #app .mission-page .design-options .part-tip{margin:0;line-height:1.2}
+ #app #main .design-options section:has(>.workshop-guide)>h2{position:absolute;clip-path:inset(50%)}
 }
