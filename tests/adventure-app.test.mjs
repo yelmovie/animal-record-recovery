@@ -822,6 +822,7 @@ test('2026-12-26 block: a wrong animal waits until the clue it does not fit is l
  a.run("act('case-animal',{dataset:{id:'duck'}})");a.flushTimers();assert.equal(a.run('s.cases[0].candidate'),'frog');assert.equal(a.run('step'),0);
  const i=a.run("CASES[0].clues.indexOf(s.cases[0].opened.map(x=>clueOf(CASES[0],x)).find(k=>!k.fits.includes('frog')))");
  assert.match(a.app.innerHTML,new RegExp(`look-btn[^"]*" data-action="flashlight-clue" data-value="${i}"`));
+ assert.match(a.app.innerHTML,/<button type="button" class="flashlight-note look-btn" data-action="flashlight-clue"/,'the notebook card the hint names opens the clue too');
  a.run(`act('flashlight-clue',{dataset:{value:'${i}'}})`);assert.equal(a.dialog.open,true);a.run('dialog.close()');
  a.run("act('case-animal',{dataset:{id:'duck'}})");a.flushTimers();assert.equal(a.run('step'),1);
 });

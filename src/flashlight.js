@@ -11,7 +11,7 @@ export function flashlightCaseView(s,v){
  if(v.step%2)return habitatJourney(c,a,v);
  const progress=a.opened.length;
  const next=progress<2?'반짝이는 단서를 눌러 봐.':'수첩의 단서를 보고 맞는 동물을 골라 봐.';
- const clues=c.clues.filter(k=>a.opened.includes(k.id)).map(k=>`<div class="flashlight-note"><span class="clue-pin">${icon('book')}</span><span><small>${k.kind}</small><b>${esc(k.text)}</b></span></div>`).join('');
+ const clues=c.clues.filter(k=>a.opened.includes(k.id)).map(k=>{const i=c.clues.indexOf(k),again=lock?.includes('clue:'+i),inner=`<span class="clue-pin">${icon('book')}</span><span><small>${k.kind}</small><b>${esc(k.text)}</b></span>`;return again?`<button type="button" class="flashlight-note look-btn" data-action="flashlight-clue" data-value="${i}">${inner}</button>`:`<div class="flashlight-note">${inner}</div>`;}).join('');
  return `<section class="flashlight-field">
   <header class="flashlight-heading"><span>${icon('search')} 숲속 동물 탐정</span><h2>${c.title}</h2></header>
   <div class="flashlight-surface" data-flashlight="${c.id}" style="--beam-x:50%;--beam-y:50%" aria-label="손전등 조사 화면. 반짝이는 곳을 누르거나 탭 키로 이동해 단서를 찾아봐.">

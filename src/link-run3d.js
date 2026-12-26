@@ -134,7 +134,8 @@ export function create(host,options){
     raf=0;if(dead||document.hidden)return;const dt=Math.min(.05,last?(now-last)/1000:0);last=now;clock+=dt;
     if(running()){const move=input(),power=partPower(animal,o.part),out=stepRunner(runner,dt,move,power);if(out.end)o.onEnd?.();
       // Pushing forward with a part that cannot move the animal: after a moment, say why (once per part held).
-      if(power>0&&power<1&&move.x>0){strain+=dt;if(strain>1.2&&told!==o.part){told=o.part;o.onStuck?.();}}else strain=0;}
+      // The time adds up over short taps and part changes, so tapping through the parts is noticed too.
+      if(power>0&&power<1&&move.x>0&&told!==o.part){strain+=dt;if(strain>1.2){strain=0;told=o.part;o.onStuck?.();}}}
     if(!reduced())for(const m of waters)m.offset.x=(clock*.04)%1;
     place(dt);pose();renderer.render(scene,camera);request();
   }

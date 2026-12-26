@@ -1642,8 +1642,12 @@ dialog .request-finished-next{color:#2c5236;font-weight:700}
 #app .look-note .btn{min-height:44px}
 #app .look-btn:not(.flashlight-hotspot),#app .flashlight-hotspot.look-btn{animation:choice-invite 1.6s ease-in-out infinite;outline:3px solid #f3b53f;outline-offset:2px}
 #app .look-here{outline:3px dashed #f3b53f;outline-offset:3px;border-radius:12px}
-dialog .look-again-photo,dialog .look-again-video{margin:0 0 10px;text-align:center}
-dialog .look-again-photo img,dialog .look-again-photo svg{max-width:100%;max-height:44vh;height:auto}
+dialog .look-again-photo,dialog .look-again-video{display:grid;justify-items:center;gap:6px;margin:0 0 10px;text-align:center;font-size:20px}
+dialog .look-again-photo .art{width:auto;height:min(34vh,260px);max-width:100%;object-fit:contain}
 dialog .look-again-video video{display:block;width:100%;max-height:52vh;border-radius:12px;background:#000}
 dialog .look-again-notes{margin:6px 0 10px;padding-left:1.2em;text-align:left;font-size:18px;line-height:1.45}
+#app#app .look-note+.observe-options::before{content:none}
+#app#app .look-note+.observe-options>.choice{animation:none}
+#app button.flashlight-note{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#app .look-btn{animation:none!important}}
+#app .gate.retry,#app .arrival-bin.retry{outline:4px solid #e39a45;outline-offset:2px;background-color:#fff1df}
