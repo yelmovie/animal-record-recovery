@@ -829,7 +829,7 @@ test('2026-12-26 block: a wrong animal waits until the clue it does not fit is l
 test('2026-12-26 block: a wrong home or movement waits until the evidence is looked at again',()=>{
  const a=appHarness({clock:true});a.run("s.adminUnlocked=true;Object.assign(s.cases[0],{opened:['place','cover'],grounds:['place','cover'],candidate:CASES[0].animal});s.activities.push('4-0');stage=4;step=1;s.step[4]=1;enter(4)");
  const home=a.run('CASES[0].habitat'),other=a.run(`Object.keys(HABITATS).find(h=>h!=='${home}')`);
- a.run(`act('case-habitat',{dataset:{value:'${other}'}})`);assert.match(a.app.innerHTML,/data-action="case-habitat"[^>]*disabled/);assert.match(a.app.innerHTML,/data-action="case-evidence"/);
+ a.run(`act('case-habitat',{dataset:{value:'${other}'}})`);assert.match(a.app.innerHTML,/data-action="case-habitat"[^>]*disabled/);assert.match(a.app.innerHTML,/data-action="case-evidence"/);assert.match(a.app.innerHTML,/case-evidence"[^]*journey-evidence-summary[^]*data-action="case-reason"/,'the look-again button stays above the evidence, clear of where the first answer was pressed');
  a.run(`act('case-habitat',{dataset:{value:'${home}'}})`);assert.equal(a.run('s.cases[0].habitat'),other);
  a.run("act('case-evidence',{dataset:{}})");assert.equal(a.dialog.open,true);a.run('dialog.close()');
  a.run(`act('case-habitat',{dataset:{value:'${home}'}})`);assert.equal(a.run('s.cases[0].habitat'),home);
