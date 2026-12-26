@@ -4,8 +4,10 @@ import {freshExpedition,expeditionResume} from './expedition.js';
 import {btn,esc} from './presentation.js';
 import {playSound,playMusic,setMusicVolume,setSoundVolume,silence} from './audio.js';
 import {BUILD_INFO} from './build-info.js';
+import {bindFingerTaps} from './finger-taps.js';
 
 const app=document.querySelector('#app');
+bindFingerTaps(window);
 const store=createRecordStorage({getItem:key=>localStorage.getItem(key)});
 const loaded=store.read(),s=loaded.state||freshExpedition();
 let player,request=0,introOpen=false,failedAction,owner=true;
