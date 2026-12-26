@@ -885,3 +885,18 @@ test('2026-12-26 block: looking again clears the wrong pick, and a locked screen
  c.run(`act('link-part',{dataset:{value:partOptions('frog').find(o=>o.value!==LINKS.frog.answer[1]).value}});act('link-try',{dataset:{}})`);assert.doesNotMatch(c.app.innerHTML,/골라 들/);
  c.run("act('link-look',{dataset:{}});dialog.close()");assert.equal(c.run('s.links.frog.body'),'');assert.equal(c.run('linkTry'),null);
 });
+test('2026-12-26 block: a lock belongs to one record, so erasing the records or leaving the teacher preview takes it away',()=>{
+ const enabled=(a,action)=>{const b=[...a.app.innerHTML.matchAll(new RegExp(`<button[^>]*data-action="${action}"[^>]*>`,'g'))].map(m=>m[0]);assert.ok(b.length,action+' is on screen');assert.ok(b.every(x=>!/disabled/.test(x)),action+' can be pressed');assert.doesNotMatch(a.app.innerHTML,/look-note/);};
+ const lockAnimal="s.adminUnlocked=true;enter(4);act('flashlight-clue',{dataset:{value:'0'}});act('flashlight-clue',{dataset:{value:'1'}});act('case-animal',{dataset:{id:'frog'}})";
+ const again="s.adminUnlocked=true;enter(4);act('flashlight-clue',{dataset:{value:'0'}});act('flashlight-clue',{dataset:{value:'1'}})";
+ // wrong and locked, then the records are erased: the next child meets the same activity open
+ const a=appHarness({clock:true});a.run(lockAnimal);a.flushTimers();assert.equal(a.run('lockedKind()'),'case-animal');
+ a.run("act('reset',{dataset:{}})");a.flushTimers();a.run(again);a.flushTimers();assert.equal(a.run('lockedKind()'),'');enabled(a,'case-animal');
+ // the forest part, the first hint of a comparison and the path's stop message are not handed on either
+ const o=appHarness();o.run("enter(1);act('observe',{dataset:{id:'frog-skin',value:'wrong-0'}})");assert.match(o.app.innerHTML,/look-note/);
+ o.run("compareMisses['0:common']=1;linkTry={id:'frog',part:'fin'};pinned.add('frog-eye');act('reset',{dataset:{}});enter(1)");enabled(o,'observe');
+ assert.deepEqual(JSON.parse(o.run("JSON.stringify([relook,linkTry,Object.keys(compareMisses),[...pinned]])")),[null,null,[],[]]);
+ // a teacher's wrong pick in the preview does not lock the student, whose own record stays as it was
+ const t=appHarness({clock:true});t.run("s.adminUnlocked=true;s.cases[0].opened=['place','cover'];s.step[4]=0;act('admin',{dataset:{}});dialog.close()");t.run(lockAnimal);t.flushTimers();assert.equal(t.run('lockedKind()'),'case-animal');
+ t.run("act('preview-end',{dataset:{}});enter(4)");t.flushTimers();assert.equal(t.run('lockedKind()'),'');assert.equal(t.run('s.cases[0].candidate'),'');enabled(t,'case-animal');
+});

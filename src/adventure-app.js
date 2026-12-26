@@ -366,6 +366,8 @@ const lockedKind=()=>choiceLock?.scope===lockScope()&&choiceLock.lock.locked?cho
 function lockChoices(kind,look,keys,clear){if(lockedKind()===kind)return;choiceLock={kind,clear,scope:lockScope(),lock:createChoiceLock({pick:[kind],look,all:keys})};choiceLock.lock.press(kind,{missed:true});}
 // Opening the lock takes the wrong pick (and its hint) away: a pick left in place would be judged again or look accepted.
 function lookAgain(action,key){const r=lockedKind()?choiceLock.lock.press(action,{key}):'pass';if(r!=='look'&&r!=='open')return;if(r==='open'){choiceLock.clear?.();feedback=null;save();}render();if(r==='open')document.querySelector('#announcer').textContent='다시 봤어. 이제 다시 골라 봐.';}
+// What a visit remembers but does not save (the lock, the last wrong pick, pins, hints already given) belongs to one record: it goes when the record is erased or swapped, as on a reload.
+function forgetVisit(){choiceLock=linkTry=relook=cast=swimTest=relay=null;relayConclusion='';compareFocus={};for(const k in compareMisses)delete compareMisses[k];for(const seen of [pinned,looked,heardBroadcasts])seen.clear();}
 const dropPart=()=>{s.links[linkAnimal(step)].body='';linkTry=null;};
 // On a low screen the activity scrolls, so the button to press is brought into view. The 3D path does not scroll: moving it would push its cards out.
 const focusLook=()=>{const b=document.querySelector('.look-btn');b?.focus?.({preventScroll:true});if(!b?.closest?.('.link-run'))b?.scrollIntoView?.({block:'nearest'});};
@@ -633,7 +635,7 @@ function settings(){modal('설정',settingsContent(s),{showClose:false});}
 // Silent clip with DOM captions; the village music stops while it is open and returns when the dialog closes.
 function openConcept(id,{broadcastEvidence=false}={}){if(!broadcastEvidence&&!replayUnlocked(s,id))return;const item=replayItem(id);modal(item.title,conceptView(id));conceptPlayer=createConceptPlayer(dialog.querySelector?.('.concept-player'));syncMusic();}
 function togglePreview(){
-  if(studentSnapshot){s=studentSnapshot;studentSnapshot=null;stage=s.stage;step=s.step[stage]||0;selectedStage=STAGES.find(t=>!restoredPlaces(s).includes(t.id)&&isStageOpen(s,t.id))?.id||STAGES.at(-1).id;navigation.reset();dialog.close();go('map');}
+  if(studentSnapshot){s=studentSnapshot;studentSnapshot=null;forgetVisit();stage=s.stage;step=s.step[stage]||0;selectedStage=STAGES.find(t=>!restoredPlaces(s).includes(t.id)&&isStageOpen(s,t.id))?.id||STAGES.at(-1).id;navigation.reset();dialog.close();go('map');}
   else{save();studentSnapshot=JSON.parse(JSON.stringify(s));s=JSON.parse(JSON.stringify(s));s.adminUnlocked=true;render();}
 }
 function notebook(){modal('우리 탐험대의 가방',notebookContent(s));}
@@ -1009,7 +1011,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'preview-end':if(studentSnapshot)togglePreview();break;
     case 'close-dialog':if(completionRoute){finishCompletion();break;}dialog.close();resumeActivityProgress();break;
     case 'reset-confirm':modal('탐험 기록을 초기화할까요?',`<p>관찰 기록·탐사 도구·주민 답장·발명 작품과 그림·이전 버전 기록이 이 기기에서 모두 지워져요. 소리 설정은 그대로 남아요.</p><div class="dialog-actions">${btn('취소','close-dialog','secondary','autofocus')}${btn('기록 지우기','reset','danger')}</div>`);break;
-    case 'reset':{const next=Object.assign(freshExpedition(),{soundEnabled:s.soundEnabled,soundVolume:s.soundVolume,voiceOn:s.voiceOn,musicOn:s.musicOn,musicVolume:s.musicVolume});ensureCampaign(next);if(!studentSnapshot&&!recordStore.write(next,{replace:true})){storageHelp();break;}stopMotion();focusIndex=0;clueIndex=0;s=next;if(studentSnapshot)s.adminUnlocked=true;commissionIndex=0;evidenceOpen=false;navigation.reset();stage=1;step=0;selectedStage=1;activeHabitat='forest';zoom=false;sketching=false;stroke=null;dialog.close();go('home');break;}
+    case 'reset':{const next=Object.assign(freshExpedition(),{soundEnabled:s.soundEnabled,soundVolume:s.soundVolume,voiceOn:s.voiceOn,musicOn:s.musicOn,musicVolume:s.musicVolume});ensureCampaign(next);if(!studentSnapshot&&!recordStore.write(next,{replace:true})){storageHelp();break;}stopMotion();forgetVisit();focusIndex=0;clueIndex=0;s=next;if(studentSnapshot)s.adminUnlocked=true;commissionIndex=0;evidenceOpen=false;navigation.reset();stage=1;step=0;selectedStage=1;activeHabitat='forest';zoom=false;sketching=false;stroke=null;dialog.close();go('home');break;}
     case 'ending':if(s.adminUnlocked||restoredPlaces(s).length===5)go('ending');break;
     case 'download':download();break;
     case 'certificate-png':{const paper=app.querySelector('.cert-paper');if(paper)saveCertificatePng(paper).catch(()=>{document.querySelector('#announcer').textContent='인증서를 저장하지 못했어. 다시 눌러 줘.';});break;}
