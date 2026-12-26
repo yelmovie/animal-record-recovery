@@ -161,11 +161,13 @@ export function createVillage(root,{position='entrance',completed=[],flash=null,
       if(fitView||overview){leaveFit();saved=null;widthFor();follow(true);}
       panUI(true);free=true;freePoint=pointAt(scene.clientWidth/2,scene.clientHeight/2);syncResidentTalk();
     };
-    // While the camera slides, a marker that would sit under a corner icon or floating button fades out until it is clear.
+    // While the camera slides, a marker or resident that would sit under a corner icon or floating button fades out until it is clear.
     let controls=null;
     const clearControls=()=>{controls??=[...doc.querySelectorAll('.screen-hud>nav,.map-direction,.map-next,.map-camera-tools')].map(e=>e.getBoundingClientRect()).filter(r=>r.width);
+      const covered=q=>q.width>0&&controls.some(r=>q.left<r.right&&q.right>r.left&&q.top<r.bottom&&q.bottom>r.top);
+      root.querySelectorAll('.village-resident').forEach(el=>el.classList.toggle('under-control',covered(el.getBoundingClientRect())));
       const bounds=scene.getBoundingClientRect(),safe=parseFloat(doc.defaultView?.getComputedStyle(root).getPropertyValue('--hud-top'))||76;
-      root.querySelectorAll('.map-marker[data-id]').forEach(m=>{m.style.translate='0px 0px';const initial=m.getBoundingClientRect(),[dx,dy]=markerSafeOffset(initial,{left:bounds.left+8,right:bounds.right-8,top:bounds.top+safe+6,bottom:bounds.bottom-8},bounds);m.style.translate=`${dx}px ${dy}px`;const q=m.getBoundingClientRect();m.classList.toggle('under-control',q.width>0&&controls.some(r=>q.left<r.right&&q.right>r.left&&q.top<r.bottom&&q.bottom>r.top));});};
+      root.querySelectorAll('.map-marker[data-id]').forEach(m=>{m.style.translate='0px 0px';const initial=m.getBoundingClientRect(),[dx,dy]=markerSafeOffset(initial,{left:bounds.left+8,right:bounds.right-8,top:bounds.top+safe+6,bottom:bounds.bottom-8},bounds);m.style.translate=`${dx}px ${dy}px`;m.classList.toggle('under-control',covered(m.getBoundingClientRect()));});};
     const onResize=()=>{controls=null;widthFor();if(free&&!fitView)restoreFree();else follow(true);placeMarkers();clearControls();};doc.defaultView?.addEventListener('resize',onResize);
     const doorOf=id=>j.buildings[id]?.door;
     const start=doorOf(position)||j.spawn||j.entrance||graph.nodes[Object.keys(graph.nodes)[0]]||[W/2,H*.85];
@@ -217,6 +219,7 @@ export function createVillage(root,{position='entrance',completed=[],flash=null,
       img.style.animationDelay=-(npc.near*.37)+'s';// staggered idle bob so the residents do not breathe in sync
       Object.assign(el.style,{left:pct(d[0],W),top:pct(d[1],H),zIndex:String(10+Math.round(d[1]))});layer.append(el);residentTalk.push({el,name:npc.name,d});
     }
+    if(haru)clearControls();
     if(panning)api.pan(true);root.addEventListener('click',onTap);
     function onTap(e){
       if(overview||fitView||paused||isBlocked()||panning)return;

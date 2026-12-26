@@ -81,7 +81,7 @@
 @media(min-width:1500px) and (min-height:850px){#app .screen-hud .hud-btn{width:60px;min-width:60px;height:60px;min-height:60px}#app .screen-hud .hud-btn .icon{width:28px;height:28px}.hud-chip{height:52px;font-size:22px}.map-direction{grid-template-columns:repeat(3,64px);grid-template-rows:64px 64px}#app .map-direction .btn{width:64px;min-width:64px;min-height:64px;font-size:30px}#app .map-next>.btn{min-height:72px;font-size:26px;padding:14px 32px}}
 /* village.js marks a marker that the sliding camera has pushed under a corner icon or floating button. */
 #app .map-page .map-marker{transition:filter .18s,opacity .18s}
-#app .map-page .map-marker.under-control{opacity:0;pointer-events:none}
+#app .map-page :is(.map-marker,.village-resident:not(.near-talk)).under-control{opacity:0;pointer-events:none}
 
 /* The completed village is a final reward: fit the whole artwork inside the view.
    Walking retains its original camera; no zoom controls are added to exploration. */

@@ -20,7 +20,7 @@ html body #app#app #main#main.ending .cert-paper{position:relative;display:block
 #app #main.ending .cert-paper .cert-stamp .icon{width:2.5cqw;height:2.5cqw;margin:0 0 .3cqw}#app #main.ending .cert-paper .cert-stamp strong{font-size:1.15cqw;line-height:1.15}
 #app #main.ending .cert-paper .cert-credit{position:absolute;top:86.5%;left:15%;width:70%;display:block;font-size:1.05cqw!important;color:#4e6049}
 html body #app#app #main#main.ending .cert-note{font-size:14px;line-height:1.4;color:#fffbed;margin:0;text-shadow:0 1px 2px #153e36}
-html body #app#app #main#main.ending .ending-actions{display:flex;flex-wrap:wrap!important;justify-content:center;gap:6px;width:min(1320px,100%);margin:0;padding:0;flex:0 0 auto}
+html body #app#app #main#main.ending .ending-actions{display:flex;flex-wrap:wrap!important;justify-content:center;gap:6px;height:auto;overflow:visible;width:min(1320px,100%);margin:0;padding:5px 0;flex:0 0 auto}
 html body #app#app #main#main.ending .ending-actions .btn{min-height:42px!important;max-height:44px;padding:7px 13px!important;font-size:16px!important;white-space:nowrap;flex:0 0 auto}
 html body #app#app #main#main.ending .ending-actions .icon{width:18px;height:18px}
 @keyframes certificate-rise{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
