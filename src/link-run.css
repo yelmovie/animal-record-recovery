@@ -152,3 +152,18 @@
 #app #main .cast-row .part-pic{margin-right:2px}
 /* 2026-12-26 pass block: in 3D the look-again note sits in front of the path, right under the body parts. */
 #app .link-run>.look-note{position:absolute;z-index:4;top:164px;left:10px;right:10px;text-align:center;margin:0}
+/* 2026-12-26: low landscape screens. The animal and the body parts share one row and the pad takes the two rows of the
+   map pad, so the parts, the pad and the animal on its path no longer cover each other. */
+@media (max-height:500px){
+ #app #main .link-run .link-run-head{right:auto}
+ #app #main .link-run .link-run-head h2{display:none}
+ .link-run .link-parts{top:10px;left:98px}
+ #app #main .link-parts .choice{gap:6px;padding:6px}
+ .run-pad{grid-template-rows:repeat(2,52px);bottom:8px}
+ .run-dir-down{grid-area:2/2}
+ .link-run-help{bottom:6px;max-width:calc(100% - 200px)}
+ #app .link-run>.look-note{top:104px;padding:2px 12px}
+ #app .link-run>.look-note .btn{margin-block:0}
+ .link-run:has(>.look-note) .run-pad{display:none}
+ .link-run:has(>.look-note) .link-run-help{padding-block:3px}
+}

@@ -220,6 +220,12 @@
 
 }
 
+/* 2026-12-26: on low landscape screens the camera keys stand beside the next button instead of on top of it,
+   so they do not cover the resident of the last place. */
+@media (max-height: 500px) and (min-width: 701px) {
+  #app .map-page:not(.map-first) .map-next { grid-auto-flow: column; align-items: end; }
+}
+
 /* First village screen (2026-12-22): with no record yet, one large button is the only control over the map.
    The walking pad and the camera keys come back with the first observation; markers and residents stay as they are. */
 #app .map-page.map-first :is(.map-direction, .map-camera-tools) { display: none; }

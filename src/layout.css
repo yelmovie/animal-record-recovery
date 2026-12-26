@@ -1495,6 +1495,8 @@ img[src$="/ant.webp"]{--animal-colour:grayscale(.96) brightness(.63);filter:var(
    forest's long count do not fit in one row, so they may take two rows inside the height of the corner buttons. */
 @media (min-width:601px) and (max-width:900px){#app #main.mission-page .mission-steps{top:8px;box-sizing:border-box;height:48px;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 10px;padding:0 12px;border-radius:18px}
  #app:has(.preview-exit) #main.mission-page .mission-steps{max-width:calc(100vw - var(--hud-left) - 477px)}}
+/* 2026-12-26: in the teacher preview the forest's longest count (362px pill) starts earlier when it would reach the preview button. */
+@media (min-width:901px) and (max-width:1100px){#app:has(.preview-exit) #main.mission-page.stage-1 .mission-steps{left:min(calc(var(--hud-left) + 280px),calc(100vw - var(--hud-right) - 445px))}}
 #app #main.mission-page .mission-footer>.mission-now{flex:1 1 0;min-width:0;align-self:center;max-width:820px;margin:0 auto 0 84px;padding:10px 18px;border:2px solid var(--ui-frame);border-radius:14px;background:#fff9e9f2;color:var(--ui-ink);font-size:20px!important;line-height:1.35;text-align:center;word-break:keep-all}
 #app #main#main.mission-page .guide-buddy.auto>p{left:8px;bottom:calc(100% + 10px);padding:12px 16px;font-size:20px!important;max-width:min(560px,calc(100vw - 180px))!important}
 #app #main#main.mission-page .guide-buddy.auto>p::after{left:24px;top:100%;bottom:auto;width:16px;height:10px;clip-path:polygon(0 0,100% 0,0 100%)}
