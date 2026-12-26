@@ -860,3 +860,28 @@ test('2026-12-26 block: own-sort request waits for all four and then names the b
  const text=a.run('feedback.text');assert.match(text,/O 칸/);assert.ok(!/달팽이|닭|박쥐|벌/.test(text),text);assert.deepEqual([...a.run('feedback.wrong')],['zone:yes']);
  assert.ok(!/달팽이|닭|박쥐|벌/.test(a.run('campaignHint(s,2,1)')));
 });
+test('2026-12-26 block: looking again clears the wrong pick, and a locked screen never asks for a pick',()=>{
+ const now=a=>a.app.innerHTML.match(/<p class="mission-now">([^<]*)/)[1];
+ // comparison: one photo is not enough, so its window must not say "pick again" yet
+ const a=appHarness({clock:true});a.run("s.adminUnlocked=true;s.activities.push('1-0','1-1','1-2');stage=1;step=3;s.step[1]=3;enter(1)");
+ const q=JSON.parse(a.run('JSON.stringify(COMPARES[1][0])')),wrong=q.options.find(o=>o[0]!==q.answer)[0];
+ a.run(`act('compare-answer',{dataset:{key:'${q.key}',value:'${q.key}-${wrong}'}})`);assert.match(now(a),/노란 테두리/);
+ a.run("act('compare-look',{dataset:{id:'duck'}})");assert.doesNotMatch(a.dialog.innerHTML,/다시 고르기/);a.run('dialog.close()');
+ a.run("act('compare-look',{dataset:{id:'rabbit'}})");assert.match(a.dialog.innerHTML,/다시 고르기/);a.run('dialog.close()');a.flushTimers();
+ assert.equal(a.run(`s.compares[1]['${q.key}']`),undefined);assert.equal(a.run('feedback'),null);assert.equal(a.run('lockedKind()'),'');assert.doesNotMatch(now(a),/노란 테두리/);
+ // animal, then home and movement
+ const b=appHarness({clock:true});b.run("s.adminUnlocked=true;enter(4);act('flashlight-clue',{dataset:{value:'0'}});act('flashlight-clue',{dataset:{value:'1'}});act('case-animal',{dataset:{id:'frog'}})");b.flushTimers();
+ assert.doesNotMatch(b.app.innerHTML,/동물을 골라/);b.run("act('flashlight-guess',{dataset:{}})");assert.match(b.dialog.innerHTML,/단서를 다시 보면/,'reopening the small window keeps the lock and says why');b.run('dialog.close()');
+ const i=b.run("choiceLock.lock.todo()[0].split(':')[1]");b.run(`act('flashlight-clue',{dataset:{value:'${i}'}});dialog.close()`);b.flushTimers();
+ assert.equal(b.run('s.cases[0].candidate'),'');assert.equal(b.run('feedback'),null);assert.match(b.app.innerHTML,/맞는 동물을 골라/);
+ b.run("act('case-animal',{dataset:{id:'duck'}})");b.flushTimers();assert.equal(b.run('step'),1);
+ const home=b.run('CASES[0].habitat'),reason=b.run('CASES[0].reason');
+ b.run(`act('case-habitat',{dataset:{value:Object.keys(HABITATS).find(h=>h!=='${home}')}})`);b.flushTimers();assert.doesNotMatch(b.app.innerHTML,/사는 곳 (다시 )?고르기|골라 줘|골라 봐/);
+ b.run("act('case-evidence',{dataset:{}});dialog.close()");b.flushTimers();assert.equal(b.run('s.cases[0].habitat'),'');
+ b.run(`act('case-habitat',{dataset:{value:'${home}'}});act('case-reason',{dataset:{value:CASES[0].reasons.find(([r])=>r!=='${reason}')[0]}})`);b.flushTimers();assert.doesNotMatch(b.app.innerHTML,/골라 줘|골라 봐/);
+ b.run("act('case-evidence',{dataset:{}});dialog.close()");b.flushTimers();assert.equal(b.run('s.cases[0].reason'),'');assert.equal(b.run('s.cases[0].habitat'),home,'the right home stays');
+ // path: the part is put down, so nothing is pushed until a new one is held
+ const c=appHarness();c.run("s.adminUnlocked=true;s.activities.push('3-0','3-1');stage=3;step=2;s.step[3]=2;enter(3)");
+ c.run(`act('link-part',{dataset:{value:partOptions('frog').find(o=>o.value!==LINKS.frog.answer[1]).value}});act('link-try',{dataset:{}})`);assert.doesNotMatch(c.app.innerHTML,/골라 들/);
+ c.run("act('link-look',{dataset:{}});dialog.close()");assert.equal(c.run('s.links.frog.body'),'');assert.equal(c.run('linkTry'),null);
+});

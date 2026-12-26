@@ -151,4 +151,4 @@
 #app #main .cast-row .choice:has(.part-pic)>span{gap:0}
 #app #main .cast-row .part-pic{margin-right:2px}
 /* 2026-12-26 pass block: in 3D the look-again note sits in front of the path, right under the body parts. */
-#app .link-run>.look-note{position:absolute;z-index:4;top:164px;left:10px;right:10px;justify-content:center;margin:0}
+#app .link-run>.look-note{position:absolute;z-index:4;top:164px;left:10px;right:10px;text-align:center;margin:0}

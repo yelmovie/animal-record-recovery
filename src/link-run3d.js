@@ -145,7 +145,7 @@ export function create(host,options){
   const ro=new ResizeObserver(resize);ro.observe(box);
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!dead)o.onFail?.(new Error('context lost'));});
   let strain=0,told='';
-  function update(next){o=next;if(o.done&&!runner.ended)Object.assign(runner,createRunner(true));request();}
+  function update(next){o=next;if(!o.part)told='';/* put down after looking again: the same part explains itself again */if(o.done&&!runner.ended)Object.assign(runner,createRunner(true));request();}
   view.x=Math.max(START+2,runner.x+2.2);host.append(box);resize();request();
   return {
     attach(h,next){if(box.parentNode!==h)h.append(box);resize();update(next);},

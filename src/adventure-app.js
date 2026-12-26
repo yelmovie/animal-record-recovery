@@ -320,7 +320,7 @@ function opts3d(kind){
   // Screen 07 in 3D (item 3, 2026-12-25): the part held moves the animal; crossing fills the record.
   if(kind==='linkrun'){const id=linkAnimal(step);
     return {animal:id,part:s.links[id]?.body||'',done:linkDone(id,s.links[id]),onFail:fail3d,
-      onStuck(){if(screen==='mission'&&stage===3){lockChoices('link',['link-look'],['video']);say(stuckReason(id,s.links[id]?.body),false,['link:body']);focusLook();}},
+      onStuck(){if(screen==='mission'&&stage===3){lockChoices('link',['link-look'],['video'],dropPart);say(stuckReason(id,s.links[id]?.body),false,['link:body']);focusLook();}},
       onEnd(){if(screen==='mission'&&stage===3)crossLink(id);}};}
   if(kind==='relay'&&relay){const run=relay;if(s.soundEnabled)preloadSounds(['jump']);
     return {section:run.section,animal:run.animal,phase:run.phase,token:run.token,onFail:fail3d,
@@ -363,10 +363,12 @@ function say(text,good=false,wrong=[]){if(!good){retried=true;playSound(s.soundE
 // (choice-lock.js). Nothing is saved or counted, and a first-try answer never meets the lock.
 const lockScope=()=>`${screen}:${stage}-${step}`;
 const lockedKind=()=>choiceLock?.scope===lockScope()&&choiceLock.lock.locked?choiceLock.kind:'';
-function lockChoices(kind,look,keys){if(lockedKind()===kind)return;choiceLock={kind,scope:lockScope(),lock:createChoiceLock({pick:[kind],look,all:keys})};choiceLock.lock.press(kind,{missed:true});}
-// The wrong mark stays after the lock opens, so a wrong pick still left selected is not mistaken for an accepted one.
-function lookAgain(action,key){const r=lockedKind()?choiceLock.lock.press(action,{key}):'pass';if(r!=='look'&&r!=='open')return;render();if(r==='open')document.querySelector('#announcer').textContent='다시 봤어. 이제 다시 골라 봐.';}
-const focusLook=()=>document.querySelector('.look-btn')?.focus?.({preventScroll:true});
+function lockChoices(kind,look,keys,clear){if(lockedKind()===kind)return;choiceLock={kind,clear,scope:lockScope(),lock:createChoiceLock({pick:[kind],look,all:keys})};choiceLock.lock.press(kind,{missed:true});}
+// Opening the lock takes the wrong pick (and its hint) away: a pick left in place would be judged again or look accepted.
+function lookAgain(action,key){const r=lockedKind()?choiceLock.lock.press(action,{key}):'pass';if(r!=='look'&&r!=='open')return;if(r==='open'){choiceLock.clear?.();feedback=null;save();}render();if(r==='open')document.querySelector('#announcer').textContent='다시 봤어. 이제 다시 골라 봐.';}
+const dropPart=()=>{s.links[linkAnimal(step)].body='';linkTry=null;};
+// On a low screen the activity scrolls, so the button to press is brought into view. The 3D path does not scroll: moving it would push its cards out.
+const focusLook=()=>{const b=document.querySelector('.look-btn');b?.focus?.({preventScroll:true});if(!b?.closest?.('.link-run'))b?.scrollIntoView?.({block:'nearest'});};
 function resetNpcDialogue(){if(!clearNpcVoice)return;clearNpcVoice();clearNpcVoice=null;dialog.classList.remove('npc-scene-dialog');}
 function modal(title,content,{showClose=true}={}){if(screen==='map'){map?.stop?.();cancelMapWalk();}unmountBroadcast?.stop?.();cancelCompletion();clearActivityProgress();resetNpcDialogue();conceptPlayer?.destroy();conceptPlayer=null;stopMotion();map?.pause?.();if(!dialog.open&&screen==='home'&&browserDepth===0&&pageHistory){browserDepth=1;pageHistory.pushState({...pageHistory.state,appDepth:1},'');}// on home a window gets its own entry, so back closes it before leaving
   dialog.innerHTML=`<header class="dialog-heading"><h2 id="dialog-title">${title}</h2>${showClose?btn(icon('close'),'close-dialog','icon-btn quiet','aria-label="닫기"'):''}</header>${content}`;if(!dialog.open)dialog.showModal();dialog.querySelector?.('[autofocus]')?.focus();}
@@ -855,7 +857,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'scan-use-image':if(screen==='mission'&&(stage===1&&step%2===0||stage===3&&step<2))fail3d();break;
     case 'scan-reset':viewer?.call('reset');break;
     case 'dome-tilt':toggleTilt(el);break;
-    case 'compare-look':if(screen==='mission'&&stage===1&&step%2===1&&OBSERVE_PAIRS[round()].includes(id)){lookAgain('compare-look',id);modal(`${ANIMALS[id].name} 사진 다시 보기`,`<figure class="look-again-photo">${animal(id,'specimen-photo')}<figcaption>${ANIMALS[id].name}</figcaption></figure><ul class="look-again-notes">${OBSERVATIONS[id].filter(o=>s.observed.includes(o.id)).map(o=>`<li><b>${o.label}</b> ${o.text}</li>`).join('')}</ul><div class="dialog-actions">${btn('다시 고르기','close-dialog','primary','autofocus')}</div>`);}break;
+    case 'compare-look':if(screen==='mission'&&stage===1&&step%2===1&&OBSERVE_PAIRS[round()].includes(id)){lookAgain('compare-look',id);modal(`${ANIMALS[id].name} 사진 다시 보기`,`<figure class="look-again-photo">${animal(id,'specimen-photo')}<figcaption>${ANIMALS[id].name}</figcaption></figure><ul class="look-again-notes">${OBSERVATIONS[id].filter(o=>s.observed.includes(o.id)).map(o=>`<li><b>${o.label}</b> ${o.text}</li>`).join('')}</ul><div class="dialog-actions">${btn(lockedKind()?'다른 사진도 보기':'다시 고르기','close-dialog','primary','autofocus')}</div>`);}break;
     case 'compare-focus':if(screen==='mission'&&stage===1&&step%2===1&&COMPARE_FOCUS[round()]&&!compareDone(s,round())){compareFocus[round()]=['common','difference'].includes(value)?value:'';feedback=null;render();}break;
     case 'compare-answer':{
       if(screen!=='mission'||stage!==1||step%2!==1||lockedKind()==='compare')return;
@@ -866,7 +868,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
       noteTry(s,`compare:${round()}:${key}`,value===`${key}-${question.answer}`);
       answers[key]=value;
       // First wrong pick on a question points back to the records; the reason sentence (which can give the fact away) comes from the second (A8 wording).
-      if(value!==`${key}-${question.answer}`){const n=(compareMisses[`${round()}:${key}`]=(compareMisses[`${round()}:${key}`]||0)+1);lockChoices('compare',['compare-look'],[...OBSERVE_PAIRS[round()]]);say(n===1?(key==='common'?'한 번 더 생각해 보자. 이 설명이 두 동물 모두에게 정말 있었는지 관찰 기록에서 확인해 봐.':'한 번 더 생각해 보자. 한 동물에게만 있던 것이 무엇인지 관찰 기록에서 확인해 봐.'):(option[2]||'두 동물의 모습을 다시 살펴봐.'),false,['compare:'+key]);focusLook();return;}
+      if(value!==`${key}-${question.answer}`){const n=(compareMisses[`${round()}:${key}`]=(compareMisses[`${round()}:${key}`]||0)+1);lockChoices('compare',['compare-look'],[...OBSERVE_PAIRS[round()]],()=>{delete s.compares[round()][key];});say(n===1?(key==='common'?'한 번 더 생각해 보자. 이 설명이 두 동물 모두에게 정말 있었는지 관찰 기록에서 확인해 봐.':'한 번 더 생각해 보자. 한 동물에게만 있던 것이 무엇인지 관찰 기록에서 확인해 봐.'):(option[2]||'두 동물의 모습을 다시 살펴봐.'),false,['compare:'+key]);focusLook();return;}
       playSound(s.soundEnabled,'correct');feedback={good:true,text:option[1],answeredCompare:key};render();
       scheduleActivityProgress(continueForest);break;
     }
@@ -918,7 +920,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'swim-continue':if(screen==='mission'&&stage===5&&step===0&&swimTest?.crossed){swimTest.go=true;advance();}break;
     case 'swim-retry':if(screen==='mission'&&stage===5&&step===0&&swimTest){swimTest.open=false;repairingWorkshop=true;say(swimTest.why||'부품을 다시 살펴봐.',false,['design:part']);}break;
     case 'link-part':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||lockedKind()==='link'||linkDone(id,s.links[id])||!partOptions(id).some(o=>o.value===value))break;s.links[id].body=value;linkTry=null;feedback=null;render();break;}
-    case 'link-try':{const id=linkAnimal(step),held=s.links[id]?.body;if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||!held||linkDone(id,s.links[id]))break;const r=tryCourse(id,held);linkTry={id,part:held,...r};if(r.crossed)crossLink(id);else{lockChoices('link',['link-look'],['video']);feedback=null;render();focusLook();}break;}
+    case 'link-try':{const id=linkAnimal(step),held=s.links[id]?.body;if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||!held||linkDone(id,s.links[id]))break;const r=tryCourse(id,held);linkTry={id,part:held,...r};if(r.crossed)crossLink(id);else{lockChoices('link',['link-look'],['video'],dropPart);feedback=null;render();focusLook();}break;}
     case 'link-look':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3))break;lookAgain('link-look','video');const name=ANIMALS[id].name;modal(`${name} 영상 다시 보기`,`<figure class="look-again-video"><video src="${motionVideoURL(id)}" poster="${motionVideoURL(id,'webp')}" muted playsinline autoplay loop controls aria-label="${name} 관찰 영상"></video><figcaption>${withParticle(name,'이/가')} 어느 몸 부분으로 움직이는지 봐.</figcaption></figure><div class="dialog-actions">${btn('다시 고르기','close-dialog','primary','autofocus')}</div>`);break;}
     case 'link':{if(!['frog','crab'].includes(id))break;const l=s.links[id],kind=el.dataset.kind;if(key==='pool'){for(const k of Object.keys(l))if(l[k]===value)delete l[k];}else if(['environment','body','life'].includes(key)){if(kind&&kind!==key)return say(`이 칸에는 ‘${{environment:'사는 곳',body:'몸의 특징',life:'움직이는 방법'}[key]}’ 카드가 들어가.`);l[key]=value;}feedback=null;render();progressAnswer(Object.keys(l).length===3);break;}
     // Holding a part and tapping the one already on the product swaps them (the tap used to pick up the old part instead).
@@ -928,10 +930,10 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'place':{if(!picked){playSound(s.soundEnabled);toast('먼저 옮길 카드를 눌러 줘.',el);break;}const {action,dataset}=dropData(picked,el.dataset);dropCard(action,dataset);return;}
     case 'flashlight-clue':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],k=c.clues[Number(value)];if(k){if(s.cases[round()].opened.includes(k.id)){lookAgain('flashlight-clue','clue:'+value);modal('발견한 단서',clueFoundView(c,Number(value),true));}else act('flashlight-collect',{dataset:{value}});}}break;
     case 'flashlight-collect':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],a=s.cases[round()],k=c.clues[Number(value)];if(!k)break;const fresh=!a.opened.includes(k.id);if(fresh){a.opened.push(k.id);lookAgain('flashlight-collect','new');}dialog.close();feedback=null;save();render();if(fresh)playSound(s.soundEnabled,'star');document.querySelector('.flashlight-hotspot[data-value="'+value+'"]')?.focus({preventScroll:true});document.querySelector('#announcer').textContent=k.kind+' 단서를 발견 수첩에 붙였어. '+(a.opened.length<2?'다른 특징도 찾아보자.':'모은 단서에 맞는 동물을 골라 봐.');progressInvestigation();}break;
-    case 'flashlight-guess':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],a=s.cases[round()];if(a.opened.length<2){say('손전등으로 서로 다른 단서를 두 개 이상 찾아 봐.');break;}modal('이 동물은 누구일까?',flashlightGuessView(c,a,lockedKind()==='case-animal'));}break;
+    case 'flashlight-guess':if(screen==='mission'&&stage===4&&step%2===0){const c=CASES[round()],a=s.cases[round()];if(a.opened.length<2){say('손전등으로 서로 다른 단서를 두 개 이상 찾아 봐.');break;}modal('이 동물은 누구일까?',flashlightGuessView(c,a,lockedKind()==='case-animal'?choiceLock.lock.todo():null));}break;
     case 'case-animal':if(screen==='mission'&&stage===4&&step%2===0&&lockedKind()!=='case-animal'&&s.cases[round()].opened.length>=2&&CASES[round()].candidates.includes(id)){const c=CASES[round()],a=s.cases[round()];a.candidate=id;
       // The hint names the first clue the animal does not fit; with no such clue it asks for one more clue.
-      if(id!==c.animal){const k=a.opened.map(x=>clueOf(c,x)).find(x=>x&&!x.fits.includes(id));lockChoices('case-animal',['flashlight-clue','flashlight-collect'],[k?'clue:'+c.clues.indexOf(k):'new']);}dialog.close();feedback=null;render();document.querySelector('.flashlight-note:not(.locked)')?.focus();progressInvestigation();if(lockedKind()==='case-animal')focusLook();}break;
+      if(id!==c.animal){const k=a.opened.map(x=>clueOf(c,x)).find(x=>x&&!x.fits.includes(id));lockChoices('case-animal',['flashlight-clue','flashlight-collect'],[k?'clue:'+c.clues.indexOf(k):'new'],()=>{s.cases[round()].candidate='';});}dialog.close();feedback=null;render();document.querySelector('.flashlight-note:not(.locked)')?.focus();progressInvestigation();if(lockedKind()==='case-animal')focusLook();}break;
     case 'case-continue':{
       if(stage!==4||step%2!==0)break;
       const a=s.cases[round()];
@@ -943,8 +945,8 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'case-reset':choiceLock=null;Object.assign(s.cases[round()],{opened:[],grounds:[],candidate:'',excluded:{}});clueIndex=0;feedback=null;render();break;
     // Spent energy stays spent even when the answer changes (screen 08); 'case-reset' starts a fresh investigation.
     case 'clue-spend':{const c=CASES[round()],a=s.cases[round()],k=c.clues[Number(value)];if(!k||a.opened.includes(k.id))break;if(a.opened.length>=CLUE_ENERGY)return say('조사 에너지를 다 썼어. 연 단서로 판단하거나 ‘다시 조사’를 눌러 봐.');a.opened.push(k.id);feedback=null;save();render();break;}
-    case 'case-habitat':{const a=s.cases[round()],c=CASES[round()];if(!Object.hasOwn(HABITATS,value)||lockedKind()==='case-life')break;noteTry(s,`habitat:${round()}`,value===c.habitat);a.habitat=value;save();if(value!==c.habitat){lockChoices('case-life',['case-evidence'],['evidence']);say('사진 속 풍경과 비교해서 사는 곳을 다시 골라 봐.',false,['case:habitat']);focusLook();break;}feedback=null;render();progressAnswer(!!a.reason);break;}
-    case 'case-reason':{const a=s.cases[round()],c=CASES[round()];if(a.habitat!==c.habitat||!c.reasons.some(([id])=>id===value)||lockedKind()==='case-life')break;a.reason=value;save();if(value!==c.reason)lockChoices('case-life',['case-evidence'],['evidence']);feedback=null;render();progressAnswer(true);if(lockedKind())focusLook();break;}
+    case 'case-habitat':{const a=s.cases[round()],c=CASES[round()];if(!Object.hasOwn(HABITATS,value)||lockedKind()==='case-life')break;noteTry(s,`habitat:${round()}`,value===c.habitat);a.habitat=value;save();if(value!==c.habitat){lockChoices('case-life',['case-evidence'],['evidence'],()=>{s.cases[round()].habitat='';});say(`이 풍경은 ${withParticle(ANIMALS[c.animal].name,'을/를')} 만난 곳과 달라.`,false,['case:habitat']);focusLook();break;}feedback=null;render();progressAnswer(!!a.reason);break;}
+    case 'case-reason':{const a=s.cases[round()],c=CASES[round()];if(a.habitat!==c.habitat||!c.reasons.some(([id])=>id===value)||lockedKind()==='case-life')break;a.reason=value;save();if(value!==c.reason)lockChoices('case-life',['case-evidence'],['evidence'],()=>{s.cases[round()].reason='';});feedback=null;render();progressAnswer(true);if(lockedKind())focusLook();break;}
     case 'case-evidence':if(screen==='mission'&&stage===4&&step%2===1){lookAgain('case-evidence','evidence');modal('내가 찾은 증거',journeyEvidenceView(CASES[round()],s.cases[round()]));}break;
     case 'design-problem':{const prior=s.designs[round()].problem;if(!selectDesignProblem(s,round(),value))break;report=null;feedback={good:true,text:`${PROBLEMS[prior]?.product||'이전 초안'} 기록은 그대로 보관했어. ${PROBLEMS[value].product} 초안을 이어서 만들어 봐.`};render();break;}
     case 'source-seen':s.designs[round()].experiment.sourceSeen=true;feedback={good:true,text:'이 특징을 물건의 어느 부분에 쓸까?'};render();break;
