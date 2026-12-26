@@ -30,7 +30,7 @@
 
 /* Corner controls on every screen (no top bar) */
 #app .screen-hud{position:static;height:0;padding:0;margin:0;border:0;background:none;display:block}
-.screen-hud .preview-exit{min-height:44px}
+#app .screen-hud .preview-exit{min-height:44px;background:#fff9e9;border-color:#4a3a22;color:#3f3420;box-shadow:0 3px 0 #4a3a2299}
 .screen-hud>nav{position:fixed;top:max(12px,env(safe-area-inset-top));z-index:4000;display:flex;align-items:center;gap:8px}
 .hud-left{left:max(12px,env(safe-area-inset-left))}.hud-right{right:max(12px,env(safe-area-inset-right))}
 #app .screen-hud .hud-btn{width:52px;min-width:52px;height:52px;min-height:52px;padding:0;display:grid;place-items:center;border:2px solid #4a3a22;border-radius:12px;background:#fff9e9;color:#3f3420;box-shadow:0 3px 0 #4a3a2299}

@@ -1664,3 +1664,48 @@ dialog .look-again-notes{margin:6px 0 10px;padding-left:1.2em;text-align:left;fo
 #app button.flashlight-note{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#app .look-btn{animation:none!important}}
 #app .gate.retry,#app .arrival-bin.retry{outline:4px solid #e39a45;outline-offset:2px;background-color:#fff1df}
+/* Garden on short landscape screens (phones, small tablets under a browser bar): the nine cards sit in five columns with
+   the heading in the first cell, and the O and X boxes run the full height, so every card stays big enough to grab. The try-again
+   notes use the empty middle: inside a box they would squeeze the cards. */
+@media (orientation:landscape) and (max-height:599px){
+ #app #main .sorting-workspace{position:relative;grid-template-columns:minmax(0,1fr) minmax(372px,46vw) minmax(0,1fr);grid-template-areas:"yes sign no" "yes pool no";gap:8px}
+ #app #main .sorting-workspace>.criterion-sign{flex-direction:row;gap:8px;padding:0 10px 2px;white-space:nowrap}
+ #app #main .sorting-workspace>.card-tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,22vh);align-content:center;gap:6px;padding:6px}
+ #app #main .sorting-workspace>.card-tray>h3{justify-content:center;margin:0}
+ #app #main .sorting-workspace>.card-tray>.card-pool{display:contents}
+ #app #main .sorting-workspace>.card-tray:not(:has(.animal-card)){grid-auto-rows:auto;align-content:start}
+ #app #main .sorting-workspace>.card-tray:not(:has(.animal-card))>h3{grid-column:1/-1}
+ #app #main .sorting-workspace .gate{position:static;padding:4px}
+ #app #main .sorting-workspace .gate>.retry-note{position:absolute;z-index:1;top:calc(var(--hud-top) + 66px);left:50%;translate:-50%;width:354px;margin:0;padding-block:6px}
+ #app #main .sorting-workspace .gate>h3{margin:0 0 2px;padding:0 14px}
+ #app #main .sorting-workspace .gate-cards:not(:empty){flex:1;min-height:0;grid-template-columns:repeat(auto-fill,minmax(max(52px,30%),1fr));grid-auto-rows:minmax(0,22vh);gap:4px}
+ #app #main .sorting-workspace .gate-cards:empty::after{padding-inline:8px}
+ #app #main .sorting-workspace .animal-card{width:auto;min-width:0;height:auto;min-height:0;aspect-ratio:auto;padding:2px 0;border-width:2px;border-radius:12px}
+ #app #main .sorting-workspace .animal-card>.animal{flex:1;width:100%;height:auto;min-height:0}
+ #app #main .sorting-workspace .animal-card>b{margin:0;line-height:1.15}
+}
+/* Workshop on phone landscape: status and buttons stand beside the shoe, so the shoe keeps the height and its three spots
+   stay apart; the three parts stand side by side in view and nothing hides under the footer. */
+@media (orientation:landscape) and (max-height:500px){
+ #app .mission-page .activity-workspace>.design-bench:has(>.assembly){display:grid;grid-template:auto auto minmax(0,1fr)/118px minmax(0,1fr) auto;gap:4px 10px;padding-bottom:92px}
+ #app .mission-page .design-bench:has(>.assembly)>h2{grid-area:1/1/2/3;justify-self:start;max-width:100%;padding-inline:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #app .mission-page .design-bench:has(>.assembly)>.bench-status{display:contents}
+ #app .mission-page .design-bench:has(>.assembly) .work-status{grid-area:1/3;align-self:center}
+ #app .mission-page .design-bench:has(>.assembly) .design-checklist{grid-area:2/1;flex-flow:column;gap:4px;margin:0 0 2px}
+ #app .mission-page .design-bench:has(>.assembly) .design-checklist li{min-height:26px;padding:2px 8px;line-height:1.2;white-space:nowrap}
+ #app #main#main .activity-workspace>.design-bench>.sketch-actions{grid-area:3/1;flex-direction:column;align-self:start;gap:4px;margin:0}
+ #app .mission-page .design-bench>.sketch-actions .btn{min-height:44px;padding:1px 8px 3px;line-height:1.15;white-space:normal}
+ #app .mission-page .activity-workspace>.design-bench>.assembly{grid-area:2/2/4/4;justify-self:center;width:auto;max-width:100%;height:calc(100% - 10px);max-height:none}
+ #app #main .design-bench .part-spot.filled:is([data-key=toe],[data-key=heel]){transform:translate(-50%,-72%)}
+ #app #main.stage-5 .design-bench>.assembly>.workshop-guide{inset-block:auto calc(100% + 4px);inset-inline:auto 0;max-width:none;white-space:nowrap}
+ #app #main.stage-5 .assembly>.workshop-guide>.workshop-arrow{display:none}
+ #app #main .activity-workspace>.design-options.paged-panel{top:68px!important;bottom:92px;max-height:calc(var(--app-height,100dvh) - 160px)!important;padding:4px 10px;gap:3px}
+ #app #main .design-options.paged-panel>.panel-tabs .btn{padding-block:0;line-height:1.1}
+ #app #main .design-options.paged-panel h2{line-height:1.15}
+ #app .mission-page .design-options .part-tray{margin:0;padding:4px}
+ #app .mission-page .design-options .part-pool{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #app .mission-page .design-options .part-pool .part-card{flex-direction:column;justify-content:center;gap:0;min-height:0;padding:2px;text-align:center}
+ #app .mission-page .design-options .part-pool .part-card>svg{width:44px;height:26px}
+ #app .mission-page .design-options .part-pool .part-card>span{line-height:1.15}
+ #app .mission-page .design-options .part-tip{margin:0;line-height:1.3}
+}
