@@ -205,7 +205,7 @@
 #app #main.museum-page .museum-room-5:has(>.museum-studio){grid-template-rows:auto minmax(290px,1fr) auto auto;overflow:auto}
 #app #main.museum-page .museum-studio .studio-introduction>h2{display:none}
 #app #main.museum-page .museum-studio .studio-introduction dd{overflow-wrap:anywhere}
-#app #main.museum-page>footer .btn[data-action="download"]{background:#253d32;color:#fff4d7;border-color:#a58d5c}
+#app #main#main.museum-page>footer .btn[data-action="download"]{background:#253d32;color:#fff4d7;border-color:#a58d5c}
 
 /* Keep the broadcast scene in the same scroll flow as its room heading. */
 #app #main.museum-page .museum-room-3:has(>.museum-broadcast-station){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:auto}

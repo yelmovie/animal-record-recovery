@@ -176,7 +176,8 @@ export function mountMapEncounters({
   let tap=null;
   attack.addEventListener('pointerdown',event=>{
     event.stopPropagation();
-    if(!event.isPrimary||event.pointerType==='mouse'||event.button!==0)return;
+    // The other thumb may be holding a direction key, so any finger counts.
+    if(event.pointerType==='mouse'||event.button!==0)return;
     tap={id:event.pointerId,x:event.clientX,y:event.clientY};
     attack.setPointerCapture?.(event.pointerId);
   },{signal});
