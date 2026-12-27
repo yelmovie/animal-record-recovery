@@ -42,7 +42,7 @@ function layoutSpeech(host, entries){
 const REPEAT=380;
 // Sound timing: the swing starts on input, the hit lands after a short wind-up together with the gauge,
 // and the exit follows the heavy hit. A villain's arrival is announced once per page session.
-const WINDUP=100,EXIT_SOUND=280,SETTLE=700;
+const WINDUP=100,FAREWELL_MS=2750,EXIT_MS=600,SETTLE=700;
 const announced=new Set();
 const CUES={
   cap:'M9 10h14v12H9zm3-4h8v4h-8z', pane:'M6 7h20v18H6zm4 4v10h12V11z',
@@ -165,9 +165,10 @@ export function mountMapEncounters({
     const calm=still(),duration=calm?170:n===HITS?660:360,land=time+WINDUP;
     foe.poseUntil=land+duration;foe.hitAt=land;foe.hurtAt=undefined;
     pose.hero={kind:'attack',direction:-foe.facing,start:time,end:time+(calm?140:320)};
-    saved={...saved,[foe.s.id]:n};onSave({...saved});tone('swing',n);
-    later(WINDUP,()=>{tone(n===HITS?'finish':'hit',n);if(n===HITS)later(EXIT_SOUND,()=>tone('exit',n));});
-    speak(foe, n===HITS?foe.s.finish??'앗, 물러날게!':foe.s.hit?.[n-1]??(n===1?'앗, 들켰네!':'이번 건 제법인데!'),time+(n===HITS?2750:1800));
+    saved={...saved,[foe.s.id]:n};onSave({...saved},n===HITS?FAREWELL_MS:0);tone('swing',n);
+    later(WINDUP,()=>tone(n===HITS?'finish':'hit',n));
+    if(n===HITS)later(FAREWELL_MS,()=>tone('exit',n));
+    speak(foe, n===HITS?foe.s.finish??'앗, 물러날게!':foe.s.hit?.[n-1]??(n===1?'앗, 들켰네!':'이번 건 제법인데!'),time+(n===HITS?FAREWELL_MS:1800));
     live.textContent+=n===HITS?' 세 번 명중! 악당이 물러나요.':` ${n}번 명중. ${HITS-n}번 남았어요.`;
     if(n===HITS&&requiredFoes>0&&stages.length===requiredFoes&&stages.every(s=>(saved[s.id]??record[s.id])===HITS))finaleAt=time+2920;
     update({...last,now:time});
@@ -218,7 +219,9 @@ export function mountMapEncounters({
     if(stop)settledAt=null;else settledAt??=now;
     let appear=false;
     for(const foe of foes){
-      if(foe.hits>=HITS&&now>=Math.max(foe.poseUntil,foe.saidUntil)){foe.el.hidden=true;continue;}
+      // Start the exit and the reward only after the last line can be read.
+      const exitAt=foe.hits===HITS?Math.max(foe.poseUntil,foe.saidUntil):Infinity;
+      if(now>=exitAt+(calm?0:EXIT_MS)){foe.el.hidden=true;continue;}
       const dHome=distance(hero,foe.s),patrol=villainPatrol(now,foe.i);
       const animate=!stop&&!calm&&foe.hits<HITS&&now>=foe.poseUntil;
       const radius=Math.min(foe.s.patrolRadius??34,reach*.40);
@@ -277,7 +280,7 @@ export function mountMapEncounters({
       actor.style.rotate=`${tilt.toFixed(1)}deg`;
       el.dataset.pose=frame===5?'exit':frame>=3?'hit':frame===2?'contact':frame===1?'mischief':'idle';
       el.dataset.hit=String(shown);
-      if(foe.hits===HITS)el.dataset.exited=String(now>=foe.poseUntil);
+      if(foe.hits===HITS)el.dataset.exited=String(now>=exitAt);
       const marks='●'.repeat(HITS-shown)+'○'.repeat(shown);
       if(foe.meter.textContent!==marks)foe.meter.textContent=marks;
       foe.bubble.hidden=now>=foe.saidUntil||stop;
@@ -332,7 +335,6 @@ const STYLES=`
 .map-encounter-foe{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .map-encounter-body{position:absolute;bottom:0;width:var(--encounter-size);height:var(--encounter-size);left:calc(-.5 * var(--encounter-size));background-repeat:no-repeat;background-position:center;background-size:contain;transform:scaleX(var(--encounter-face,1));transform-origin:50% 90%;filter:drop-shadow(0 2px 2px #17132985)}
 .map-encounter-meter{position:absolute;left:0;bottom:calc(var(--encounter-size) + 2px);transform:translateX(-50%);color:#fff;background:#251833ec;border:1px solid #ffffffa8;border-radius:13px;padding:0 6px 0 8px;font:700 18px/1.3 NanumSquareNeo,system-ui;letter-spacing:2px;white-space:nowrap}
-.map-encounter-foe[data-pose="exit"][data-exited="true"] > :not(.map-encounter-say){visibility:hidden}
 .map-encounter-clear{position:absolute;top:12px;left:50%;width:max-content;max-width:min(20em,calc(100% - 24px));transform:translateX(-50%);z-index:3;margin:0;padding:9px 14px;border:2px solid var(--encounter-color);border-radius:12px;background:#282138;color:white;box-shadow:0 2px 8px #16102477;text-align:center;pointer-events:none;font:700 18px/1.45 NanumSquareNeo,system-ui;word-break:keep-all}
 .map-encounter-say{position:absolute;left:0;bottom:calc(var(--encounter-size) + 36px);transform:translateX(-50%);width:max-content;max-width:min(300px,calc(100vw - 40px));word-break:keep-all;background:#fff;color:#292137;border:1px solid #514364;border-radius:12px;padding:7px 11px;text-align:center;font:700 18px/1.35 NanumSquareNeo,system-ui;box-shadow:0 2px 5px #15111950}
 .map-encounter-prop{position:absolute;width:calc(.36 * var(--encounter-size));height:calc(.36 * var(--encounter-size));bottom:4px;left:calc(.28 * var(--encounter-size));color:var(--encounter-color);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #161024) drop-shadow(0 0 2px #161024)}
@@ -341,7 +343,7 @@ const STYLES=`
 .map-encounter-foe[data-pose="hit"] .map-encounter-body,.map-encounter-foe[data-pose="contact"] .map-encounter-body{animation:map-encounter-flinch .32s ease-out}
 .map-encounter-foe[data-pose="hit"] .map-encounter-fx,.map-encounter-foe[data-pose="contact"] .map-encounter-fx,.map-encounter-foe[data-pose="exit"] .map-encounter-fx{animation:map-encounter-ring .38s ease-out both}
 .map-encounter-foe[data-hit="2"] .map-encounter-fx{box-shadow:0 0 0 5px color-mix(in srgb,var(--encounter-color),transparent 50%)}
-.map-encounter-foe[data-pose="exit"] .map-encounter-body,.map-encounter-foe[data-pose="exit"] .map-encounter-prop{animation:map-encounter-exit .6s ease-in both}
+.map-encounter-foe[data-pose="exit"][data-exited="true"] :is(.map-encounter-body,.map-encounter-prop){animation:map-encounter-exit ${EXIT_MS}ms ease-in both}
 .map-encounter-foe[data-pose="exit"] .map-encounter-meter{display:none}
 .map-encounter-layer .map-encounter-attack{pointer-events:auto;min-width:122px;min-height:48px;padding:7px 14px;border:2px solid #fff;border-radius:14px;background:#352347;color:white;box-shadow:0 3px 0 #241a30;font:800 18px/1.2 NanumSquareNeo,system-ui;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .map-encounter-layer .map-encounter-attack{position:absolute;z-index:2;transform:translate(-50%,-50%)}

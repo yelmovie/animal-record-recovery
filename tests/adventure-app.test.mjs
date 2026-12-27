@@ -384,7 +384,12 @@ test('a fresh learner reaches the certificate with the actions the buttons send;
   a.run(`for(const r of missionRows(s,${stage},2,campaignDraft(s,${stage},2)))act('commission-choice',{dataset:{key:r.key,value:String(r.answer),commissionIndex:'2'}});`);
   tapTwice('submitCommission()');
   assert.equal(a.run('screen'),stage===5?'outro':'reward',`request ${stage}`);assert.ok(a.run(`restoredPlaces(s).includes(${stage})`));};
- a.run('s.introSeen=true;enter(1)');
+ act('start');assert.equal(a.run('screen'),'intro');act('story-skip');assert.equal(a.run('screen'),'map');
+ act('enter',{id:'1'});assert.equal(a.run('s.adminUnlocked'),false);
+ act('observe',{id:'frog-skin',value:'wrong-0'});act('animal-tab',{id:'crab'});
+ act('observe',{id:'crab-shell',value:'right'});a.run('continueForest()');
+ assert.match(a.app.innerHTML,/data-action="observe"[^>]*disabled/);
+ act('inspect',{value:String(model.OBSERVATIONS.frog.findIndex(o=>o.id==='frog-skin'))});
  for(const r of [0,1,2,3]){
   for(const id of model.OBSERVE_PAIRS[r]){act('observe',{id:model.OBSERVE_REQUIRED[id],value:'right'});a.run('continueForest()');}
   for(const q of model.COMPARES[r]){act('compare-answer',{key:q.key,value:`${q.key}-${q.answer}`});a.run('continueForest()');}
@@ -433,6 +438,12 @@ test('a fresh learner reaches the certificate with the actions the buttons send;
  assert.equal(a.dialog.open,false,'the last place goes straight into the finale film');a.run('finishStory()');assert.equal(a.run('screen'),'gallery');
  const saved=model.restoreExpedition(a.saved);assert.equal(saved.activities.length,25);assert.equal(Object.keys(saved.campaign.records).length,14,'the repeated garden challenge is optional');
  assert.deepEqual(campaign.restoredPlaces(saved),[1,2,3,4,5]);assert.equal(saved.studioRecord.title,'날개 우산');
+ assert.equal(saved.observeTries['frog-skin'],'helped');assert.equal(saved.observeTries['crab-shell'],'first');
+ assert.equal(new Set(saved.activities).size,25);
+ const resumed=appHarness({storedRecord:a.saved});
+ resumed.run("act('start',{dataset:{}});act('ending',{dataset:{}})");
+ assert.equal(resumed.run('screen'),'ending');
+ assert.match(resumed.app.innerHTML,/동물 탐험대 연구원 인증서/);
  act('ending');assert.equal(a.run('screen'),'ending');assert.match(a.app.innerHTML,/동물 탐험대 연구원 인증서/);assert.doesNotMatch(a.app.innerHTML,/탐험 별/);
  assert.match(a.app.innerHTML,/data-action="certificate-png"[^>]*>PNG 저장<\/button><button[^>]*data-action="certificate-close"[^>]*>닫기<\/button>/,'close sits right after PNG save');assert.doesNotMatch(a.app.innerHTML,/복구된 지도/);
  act('certificate-close');assert.equal(a.run('screen'),'gallery','close returns to the screen the certificate was opened from');
@@ -445,7 +456,7 @@ test('a fresh learner reaches the certificate with the actions the buttons send;
 // that part is looked at again; each wrong pick still gets its own hint and the helped record is kept.
 test('wrong observations wait for a second look at the part and preserve helped records',()=>{
  const a=appHarness({three:true});const i=a.run("OBSERVATIONS.frog.findIndex(o=>o.id==='frog-skin')");a.run("enter(1);act('observe',{dataset:{id:'frog-skin',value:'wrong-0'}})");
- assert.equal(a.run('relook'),'frog-skin');
+ assert.equal(a.run('view().relook'),'frog-skin');
  assert.match(a.app.innerHTML,/data-action="observe"[^>]*disabled/);
  assert.deepEqual([...a.run('feedback.wrong')],['observe:wrong-0']);
  const firstHint=a.run('feedback.text');
@@ -456,7 +467,7 @@ test('wrong observations wait for a second look at the part and preserve helped 
  assert.equal(a.run('s.observed.length'),0);
  a.run(`act('inspect',{dataset:{value:'${i}'}})`);
  a.run("act('observe',{dataset:{id:'frog-skin',value:'right'}})");
- assert.equal(a.run('relook'),null);assert.deepEqual([...a.run('s.observed')],['frog-skin']);
+ assert.equal(a.run('view().relook'),null);assert.deepEqual([...a.run('s.observed')],['frog-skin']);
  assert.equal(model.restoreExpedition(a.saved).observeTries['frog-skin'],'helped');
  assert.match(a.app.innerHTML,/<details class="forest-extra">/);assert.match(a.app.innerHTML,/더 알아보기/);
  assert.doesNotMatch(a.app.innerHTML,/data-action="aha-pick"/);
@@ -895,8 +906,39 @@ test('2026-12-26 block: a lock belongs to one record, so erasing the records or 
  // the forest part, the first hint of a comparison and the path's stop message are not handed on either
  const o=appHarness();o.run("enter(1);act('observe',{dataset:{id:'frog-skin',value:'wrong-0'}})");assert.match(o.app.innerHTML,/look-note/);
  o.run("compareMisses['0:common']=1;linkTry={id:'frog',part:'fin'};pinned.add('frog-eye');act('reset',{dataset:{}});enter(1)");enabled(o,'observe');
- assert.deepEqual(JSON.parse(o.run("JSON.stringify([relook,linkTry,Object.keys(compareMisses),[...pinned]])")),[null,null,[],[]]);
+ assert.deepEqual(JSON.parse(o.run("JSON.stringify([view().relook,linkTry,Object.keys(compareMisses),[...pinned]])")),[null,null,[],[]]);
  // a teacher's wrong pick in the preview does not lock the student, whose own record stays as it was
  const t=appHarness({clock:true});t.run("s.adminUnlocked=true;s.cases[0].opened=['place','cover'];s.step[4]=0;act('admin',{dataset:{}});dialog.close()");t.run(lockAnimal);t.flushTimers();assert.equal(t.run('lockedKind()'),'case-animal');
  t.run("act('preview-end',{dataset:{}});enter(4)");t.flushTimers();assert.equal(t.run('lockedKind()'),'');assert.equal(t.run('s.cases[0].candidate'),'');enabled(t,'case-animal');
 });
+
+for(const three of [false,true])for(const secondMiss of [false,true]){
+ test(`rechecking each specimen survives switching tabs (3D=${three}, both missed=${secondMiss})`,()=>{
+  const a=appHarness({clock:true,three});
+  const answer=(id,value)=>a.run(`act('observe',{dataset:{id:'${id}',value:'${value}'}})`);
+  const tab=id=>a.run(`act('animal-tab',{dataset:{id:'${id}'}})`);
+  const inspect=id=>a.run(`act('inspect',{dataset:{value:String(OBSERVATIONS[s.activeAnimal].findIndex(o=>o.id==='${id}'))}})`);
+  a.run('enter(1)');
+  answer('frog-skin','wrong-0');
+  tab('crab');
+  assert.doesNotMatch(a.app.innerHTML,/data-action="observe"[^>]*disabled/);
+  if(secondMiss){
+   answer('crab-shell','wrong-0');
+   tab('frog');
+   assert.match(a.app.innerHTML,/data-action="observe"[^>]*disabled/);
+   tab('crab');inspect('crab-shell');
+  }
+  answer('crab-shell','right');a.flushTimers();
+  assert.equal(a.run('s.activeAnimal'),'frog');
+  assert.match(a.app.innerHTML,/data-action="observe"[^>]*disabled/);
+  answer('frog-skin','right');
+  assert.deepEqual([...a.run('s.observed')],['crab-shell']);
+  inspect('frog-skin');answer('frog-skin','right');answer('frog-skin','right');a.flushTimers();
+  const saved=model.restoreExpedition(a.saved);
+  assert.deepEqual(saved.observed,['crab-shell','frog-skin']);
+  assert.equal(saved.observeTries['frog-skin'],'helped');
+  assert.equal(saved.observeTries['crab-shell'],secondMiss?'helped':'first');
+  assert.deepEqual(saved.activities,['1-0']);
+  assert.equal(a.run('step'),1);
+ });
+}

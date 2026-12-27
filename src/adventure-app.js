@@ -37,9 +37,14 @@ let s=loadedRecord.state||freshExpedition(),storageOK=['ok','empty'].includes(lo
 ensureCampaign(s);
 // Teacher previews use a separate in-memory copy of the student's records.
 let studentSnapshot=null,autoRun=null,activityTimer=null;
-// relook identifies the observation that needs a reminder after an incorrect choice.
+// An incorrect observation needs a second look at that same part, even after switching animals.
+const pendingRelooks=new Set();
+function activeRelook(){
+  const id=OBSERVATIONS[s.activeAnimal]?.[focusIndex]?.id;
+  return pendingRelooks.has(id)?id:null;
+}
 let clearNpcVoice=null,completionTimer=null,completionRoute=null,pendingRestoration=null;
-let compareFocus={},relayConclusion='',linkTry=null,swimTest=null,cast=null,relook=null,choiceLock=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
+let compareFocus={},relayConclusion='',linkTry=null,swimTest=null,cast=null,choiceLock=null,commissionIndex=0,requestCard=null,caseHint=false,evidenceOpen=false,motionPlayer=null,storyPlayer=null,conceptPlayer=null;
 const failedMotionVideos=new Set();
 // The lens and the idea sketch follow the finger at work (see hands in drag.js); a palm's line is taken off again.
 const lensHands=hands(),sketchHands=hands();
@@ -52,7 +57,7 @@ let relay=null;
 // Broadcast cards heard (or skipped) this visit: a finished script waits for its broadcast before the next card opens.
 const heardBroadcasts=new Set(),broadcastKey=card=>[stage,card.part,card.animal||card.rows.map(r=>r.key).join('+')].join(':');
 const round=()=>Math.floor(step/2);
-const view=()=>({locked:lockedKind()?{kind:choiceLock.kind,todo:choiceLock.lock.todo()}:null,cast,swimTest,linkTry,relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook,screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
+const view=()=>({locked:lockedKind()?{kind:choiceLock.kind,todo:choiceLock.lock.todo()}:null,cast,swimTest,linkTry,relayConclusion,compareFocus:compareFocus[round()]??Object.keys(s.compares?.[round()]||{})[0],relook:activeRelook(),screen,stage,step,commissionIndex,requestCard,caseHint,evidenceOpen,heardBroadcasts:[...heardBroadcasts],selectedStage,arrived,activeHabitat,zoom,labSummary,focusIndex,clueIndex,motionPhase,motionPlaying,motionSlow,failedMotionVideos:[...failedMotionVideos],sketching,report,feedback,restoredFlash,picked,questOpen,mapOverview,mapPan,autoRunning:!!autoRun,use3d:screen==='mission'&&(stage===3||stage===1&&step%2===0)&&can3d(),pinned:[...pinned],looked:[...looked],relay,tilt,tiltable:typeof DeviceOrientationEvent!=='undefined',canGoBack:navigation.canGoBack});
 function save(){
   s.stage=stage;s.step[stage]=step;
   if(studentSnapshot){const status=document.querySelector('.save-label');if(status)status.textContent='교사용 미리보기 · 학생 기록 보존 중';return;}
@@ -233,7 +238,7 @@ function showMapFailure(moduleFailed=false){
  document.querySelector('#map-recovery')?.remove();
  tip.insertAdjacentHTML('afterend',`<section id="map-recovery" class="map-status is-error" aria-label="지도 다시 열기"><span role="status">지도를 불러오지 못했어. 기록은 그대로야.</span>${btn('다시 불러오기','map-retry','secondary')}${id?btn(id===1?'관찰의 숲 시작하기':'다음 탐험 시작하기','map-direct','primary',`data-id="${id}"`):''}</section>`);
 }
-// The achievement card waits for the villain's exit (760ms; 520ms with reduced motion). While it is open #app is inert, which holds the map,
+// The card appears as the villain starts to leave, after the farewell. While it is open #app is inert, which holds the map,
 // the villains and the all-villains finale. The card-collection jingle is the all-villains celebration: the finale then skips its own
 // victory jingle (onEncounterTone) and holds its song until the collection jingle has rung out ('map-finale' below).
 // A card whose turn comes while a dialog (settings) is open waits for it to close; rewardCardDue() in the map's isBlocked keeps the finale behind it.
@@ -256,16 +261,15 @@ function announceOpenedStages(){
  openChime=setTimeout(ring,600);
 }
 installPopupVoice({enabled:voiceOn,volume:voiceVolume,duck:()=>duckMusic('popup')});
-function awardCards(won){
- const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
- for(const index of won)awardRewardCard(index,()=>s.mapEncounters,()=>screen==='map',reduced?520:760,()=>!!document.querySelector('dialog[open]'));
+function awardCards(won,delay){
+ for(const index of won)awardRewardCard(index,()=>s.mapEncounters,()=>screen==='map',delay,()=>!!document.querySelector('dialog[open]'));
 }
 function mountVillage(flashed){
  const revision=mapRender;
  const current=()=>screen==='map'&&!mapFailed&&mapRender===revision;
  const start=()=>{
   if(!current())return;
-  map=villageFactory(document.querySelector('#trail-world'),{position:s.mapPosition,completed:restoredPlaces(s),flash:flashed,overview:mapOverview,pan:mapPan,encounterProgress:s.mapEncounters,encounterPreview:!!studentSnapshot,onEncounterSave:next=>{const won=newRewardCards(s.mapEncounters,next);s.mapEncounters={...s.mapEncounters,...next};save();awardCards(won);},onEncounterTone:(kind,hits)=>{if(kind==='victory'&&collectionJingleAt>-Infinity)return;const name=encounterSound(kind,hits);if(kind==='victory')silence();if(name)playSound(s.soundEnabled,name);},isBlocked:()=>dialog.open||questOpen||app.inert===true||rewardCardDue(),onWalk:cancelMapWalk,onInteract(id){if(id==='gallery')go('gallery');else selectMap(Number(id));},onError(){if(current())showMapFailure();},onTalk:talk,onStep:()=>playSound(s.soundEnabled,'step'),onArrive(id){
+  map=villageFactory(document.querySelector('#trail-world'),{position:s.mapPosition,completed:restoredPlaces(s),flash:flashed,overview:mapOverview,pan:mapPan,encounterProgress:s.mapEncounters,encounterPreview:!!studentSnapshot,onEncounterSave:(next,delay)=>{const won=newRewardCards(s.mapEncounters,next);s.mapEncounters={...s.mapEncounters,...next};save();awardCards(won,delay);},onEncounterTone:(kind,hits)=>{if(kind==='victory'&&collectionJingleAt>-Infinity)return;const name=encounterSound(kind,hits);if(kind==='victory')silence();if(name)playSound(s.soundEnabled,name);},isBlocked:()=>dialog.open||questOpen||app.inert===true||rewardCardDue(),onWalk:cancelMapWalk,onInteract(id){if(id==='gallery')go('gallery');else selectMap(Number(id));},onError(){if(current())showMapFailure();},onTalk:talk,onStep:()=>playSound(s.soundEnabled,'step'),onArrive(id){
     if(!current()||selectedStage!==id)return;
     arrived=true;s.mapPosition=String(id);
     document.querySelector('#quest-panel').innerHTML=questPanel(s,view());document.querySelector('#travel-text').textContent=`모리: ${STAGES[id-1].name}에 도착했어. 함께 탐험하자!`;
@@ -311,7 +315,7 @@ const tapAnchor=pt=>({getBoundingClientRect:()=>({left:pt.x,top:pt.y,width:0,hei
 function opts3d(kind){
   if(kind==='scanner'){const pair=OBSERVE_PAIRS[round()],id=pair.includes(s.activeAnimal)?s.activeAnimal:pair[0],list=OBSERVATIONS[id],idx=f=>list.flatMap((o,i)=>f(o)?[i]:[]);
     return {animal:id,parts:list.map(o=>o.label),found:idx(o=>s.observed.includes(o.id)),pinned:idx(o=>pinned.has(o.id)),focus:focusIndex,onFail:fail3d,
-      onPick(i){focusIndex=i;pinned.add(list[i].id);if(list[i].id===relook)relook=null;feedback=null;playSound(s.soundEnabled);render();document.querySelector('#announcer').textContent=`${list[i].label}에 관찰핀을 꽂았어.`;},
+      onPick(i){focusIndex=i;pinned.add(list[i].id);pendingRelooks.delete(list[i].id);feedback=null;playSound(s.soundEnabled);render();document.querySelector('#announcer').textContent=`${list[i].label}에 관찰핀을 꽂았어.`;},
       onMiss(hint,pt){playSound(s.soundEnabled,'wrong');toast(hint,tapAnchor(pt));}};}
   if(kind==='dome'){const list=DISCOVERIES.slice(step*3,step*3+3);
     return {zones:[...Object.keys(HABITATS),...Object.keys(DOME_ZONES)],names:Object.fromEntries([...Object.entries(HABITATS),...Object.entries(DOME_ZONES)].map(([id,h])=>[id,h.name])),active:DOME_ZONES[activeHabitat]?activeHabitat:(list.find(d=>d.habitat===activeHabitat)||list[0]).habitat,onFail:fail3d,
@@ -369,7 +373,7 @@ function lockChoices(kind,look,keys,clear){if(lockedKind()===kind)return;choiceL
 // Opening the lock takes the wrong pick (and its hint) away: a pick left in place would be judged again or look accepted.
 function lookAgain(action,key){const r=lockedKind()?choiceLock.lock.press(action,{key}):'pass';if(r!=='look'&&r!=='open')return;if(r==='open'){choiceLock.clear?.();feedback=null;save();}render();if(r==='open')document.querySelector('#announcer').textContent='다시 봤어. 이제 다시 골라 봐.';}
 // What a visit remembers but does not save (the lock, the last wrong pick, pins, hints already given) belongs to one record: it goes when the record is erased or swapped, as on a reload.
-function forgetVisit(){choiceLock=linkTry=relook=cast=swimTest=relay=null;relayConclusion='';compareFocus={};for(const k in compareMisses)delete compareMisses[k];for(const seen of [pinned,looked,heardBroadcasts])seen.clear();}
+function forgetVisit(){choiceLock=linkTry=cast=swimTest=relay=null;relayConclusion='';compareFocus={};for(const k in compareMisses)delete compareMisses[k];for(const seen of [pinned,looked,heardBroadcasts,pendingRelooks])seen.clear();}
 const dropPart=()=>{s.links[linkAnimal(step)].body='';linkTry=null;};
 // On a low screen the activity scrolls, so the button to press is brought into view. The 3D path does not scroll: moving it would push its cards out.
 const focusLook=()=>{const b=document.querySelector('.look-btn');b?.focus?.({preventScroll:true});if(!b?.closest?.('.link-run'))b?.scrollIntoView?.({block:'nearest'});};
@@ -849,13 +853,13 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'nav-back':if(browserDepth>0&&pageHistory)pageHistory.back();else back();break;
     case 'inspect':{
       if(id){if(!OBSERVE_PAIRS[round()]?.includes(id))return;s.activeAnimal=id;zoom=false;}
-      focusIndex=Math.max(0,Math.min(2,Number(value)||0));if(relook&&OBSERVATIONS[s.activeAnimal]?.[focusIndex]?.id===relook)relook=null;feedback=null;render();break;
+      focusIndex=Math.max(0,Math.min(2,Number(value)||0));pendingRelooks.delete(OBSERVATIONS[s.activeAnimal]?.[focusIndex]?.id);feedback=null;render();break;
     }
     case 'animal-tab':if(OBSERVE_PAIRS[round()].includes(id)){focusForestObservation(id);zoom=false;feedback=null;render();}break;
     // A wrong description sends the learner to the evidence: the specimen zooms to that part. A first-try match is called out.
-    case 'observe':{const o=Object.values(OBSERVATIONS).flat().find(o=>o.id===id);if(!o||s.observed.includes(id)||relook===id)return;const owner=Object.keys(OBSERVATIONS).find(k=>OBSERVATIONS[k].includes(o));
-      if(value&&value!=='right'){relook=id;const tries=s.observeTries??={};if(!s.observed.includes(id))tries[id]='helped';if(owner){s.activeAnimal=owner;focusIndex=OBSERVATIONS[owner].indexOf(o);}const chosen=o.wrong[Number(String(value).split('-')[1])]?.replace(/\.$/,'');say((chosen?withParticle('‘'+chosen+'’','은/는')+' 그림과 달라. ':'')+'그림에서 '+withParticle(o.look||o.label)+' 크게 확대해 봐. 무엇이 보여?',false,['observe:'+value]);focusLook();return;}
-      const fresh=!s.observed.includes(id),tries=s.observeTries??={},first=fresh&&!tries[id];if(!s.observed.includes(id)){s.observed.push(id);tries[id]??='first';}relook=null;feedback=null;render();document.querySelector('#announcer').textContent=first?'한 번에 찾았어! 특징을 기록했어.':tries[id]==='helped'?'다시 보고 찾았어! 특징을 기록했어.':'특징을 기록했어.';if(fresh&&screen==='mission'&&stage===1&&step%2===0&&OBSERVE_PAIRS[round()].includes(owner)&&OBSERVE_REQUIRED[owner]===id)scheduleActivityProgress(continueForest);break;}
+    case 'observe':{const o=Object.values(OBSERVATIONS).flat().find(o=>o.id===id);if(!o||s.observed.includes(id)||pendingRelooks.has(id))return;const owner=Object.keys(OBSERVATIONS).find(k=>OBSERVATIONS[k].includes(o));
+      if(value&&value!=='right'){pendingRelooks.add(id);const tries=s.observeTries??={};if(!s.observed.includes(id))tries[id]='helped';if(owner){s.activeAnimal=owner;focusIndex=OBSERVATIONS[owner].indexOf(o);}const chosen=o.wrong[Number(String(value).split('-')[1])]?.replace(/\.$/,'');say((chosen?withParticle('‘'+chosen+'’','은/는')+' 그림과 달라. ':'')+'그림에서 '+withParticle(o.look||o.label)+' 크게 확대해 봐. 무엇이 보여?',false,['observe:'+value]);focusLook();return;}
+      const fresh=!s.observed.includes(id),tries=s.observeTries??={},first=fresh&&!tries[id];if(!s.observed.includes(id)){s.observed.push(id);tries[id]??='first';}feedback=null;render();document.querySelector('#announcer').textContent=first?'한 번에 찾았어! 특징을 기록했어.':tries[id]==='helped'?'다시 보고 찾았어! 특징을 기록했어.':'특징을 기록했어.';if(fresh&&screen==='mission'&&stage===1&&step%2===0&&OBSERVE_PAIRS[round()].includes(owner)&&OBSERVE_REQUIRED[owner]===id)scheduleActivityProgress(continueForest);break;}
     case 'aha-pick':{const o=Object.values(OBSERVATIONS).flat().find(o=>o.id===id);if(!o?.ahaQ||!s.observed.includes(id)||![0,1].includes(Number(value)))break;(s.ahaPicks??={})[id]=Number(value);render();break;}
     case 'zoom':zoom=!zoom;render();break;
     case 'scan-use-image':if(screen==='mission'&&(stage===1&&step%2===0||stage===3&&step<2))fail3d();break;
@@ -990,7 +994,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
       if(DISCOVERIES.slice(step*3,step*3+3).some(d=>d.animal===id))scheduleActivityProgress(continueMotion);
     }break;
     case 'feature-zoom':{if(!['web','shell','fur'].includes(el.dataset.kind))break;modal('동물 특징 크게 보기',`<div class="feature-enlargement">${anatomy(el.dataset.kind)}</div><div class="dialog-actions">${btn('닫기','close-dialog','primary')}</div>`);break;}
-    case 'photo-zoom':{const img=el.querySelector('img');if(!img)break;if(relook){relook=null;render();}const x=el.style.getPropertyValue('--focus-x')||50,y=el.style.getPropertyValue('--focus-y')||50;modal('사진 크게 보기',`<div class="photo-zoom"><div class="detail-crop zoom-crop" style="--focus-x:${Number(x)};--focus-y:${Number(y)}"><img src="${esc(img.src)}" alt="${esc(img.alt)} 확대"></div><figure class="zoom-whole"><img src="${esc(img.src)}" alt="${esc(img.alt)} 전체"><span class="zoom-ring" style="left:${Number(x)}%;top:${Number(y)}%"></span><figcaption>전체 모습에서 동그라미가 확대한 곳이야.</figcaption></figure></div><div class="dialog-actions">${btn('닫기','close-dialog','primary')}</div>`);break;}
+    case 'photo-zoom':{const img=el.querySelector('img');if(!img)break;if(stage===1&&screen==='mission'&&step%2===0&&pendingRelooks.delete(activeRelook()))render();const x=el.style.getPropertyValue('--focus-x')||50,y=el.style.getPropertyValue('--focus-y')||50;modal('사진 크게 보기',`<div class="photo-zoom"><div class="detail-crop zoom-crop" style="--focus-x:${Number(x)};--focus-y:${Number(y)}"><img src="${esc(img.src)}" alt="${esc(img.alt)} 확대"></div><figure class="zoom-whole"><img src="${esc(img.src)}" alt="${esc(img.alt)} 전체"><span class="zoom-ring" style="left:${Number(x)}%;top:${Number(y)}%"></span><figcaption>전체 모습에서 동그라미가 확대한 곳이야.</figcaption></figure></div><div class="dialog-actions">${btn('닫기','close-dialog','primary')}</div>`);break;}
     case 'lens-animal':modal('확대 관찰',lensTool(id,0));break;
     case 'lens-part':modal('확대 관찰',lensTool(id,Number(value)||0));break;
     case 'notebook':notebook();break;
