@@ -1,31 +1,29 @@
 /* A large, open paper surface for the child's own invention. */
-.studio-notebook>*{min-width:0;flex-shrink:0}.studio-next-hint{white-space:normal;overflow-wrap:break-word}
+.studio-notebook>*{min-width:0;flex-shrink:0}
 .creative-studio{min-width:0;min-height:0;display:grid;gap:12px;padding:10px;background:#ececdf;border:1px solid #dce2d2;border-radius:18px;overflow:auto;color:#294638}
 .studio-drawing{grid-template-columns:minmax(0,1fr) minmax(230px,285px)}
-.studio-desk{min-width:0;display:flex;flex-direction:column;gap:8px}.studio-heading h2{font-size:clamp(22px,2vw,29px);margin:2px 0}.studio-heading p{font-size:16px;line-height:1.5}.studio-eyebrow{font-size:12px;font-weight:800;color:#7c8456;letter-spacing:.05em}
+
 .studio-toolbar{display:flex;gap:5px 10px;flex-wrap:wrap;align-items:center;background:#fffdf3;padding:6px;border-radius:13px;border:1px solid #d8dfca}.studio-palette,.studio-tool-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px}.creative-studio .studio-button{min-height:48px;padding:8px 11px;font-size:15px;background:#fffdf3;border:1px solid #cbd7b8}.creative-studio button[aria-pressed=true]{background:#dfecc8;border-color:#65864d;box-shadow:inset 0 0 0 1px #65864d}
 .studio-swatch{display:grid;place-items:center;width:48px;height:48px;min-width:48px;padding:6px;border-radius:50%;border:2px solid transparent;background:transparent}.studio-swatch span{width:28px;height:28px;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 1px #0002}.studio-swatch[aria-pressed=true]{outline:2px solid #577446;outline-offset:-3px}
 .studio-width{display:flex;gap:5px;align-items:center;font-size:14px;margin:0 3px}.studio-width select{min-height:48px;max-width:105px;border:1px solid #cbd7b8;border-radius:9px;background:#fffdf3;padding:4px;color:#294638;font-size:15px}
 .studio-paper{position:relative;width:100%;aspect-ratio:1000/650;background:white;box-shadow:0 3px 14px #364a2415;border:1px solid #d5dbc9;border-radius:5px;overflow:hidden;isolation:isolate;flex-shrink:0}.studio-paper>[data-studio-preview]{position:absolute;inset:0}.studio-artwork{display:block;width:100%;height:auto;background:#fff}.studio-draw-surface{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;cursor:crosshair}.studio-draw-surface.is-eraser{cursor:cell}.studio-empty{pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#9ca78c;gap:12px;text-align:center;padding:20px}.studio-empty[hidden]{display:none}.studio-empty b{font-size:clamp(20px,2.5vw,31px);font-weight:500}.studio-empty span{font-size:16px}
-.studio-drawing-footer{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:#6e7d59}.studio-notebook{min-width:0;padding:16px;background:#fffaf0;border:1px solid #ded4b6;border-radius:13px;display:flex;flex-direction:column;gap:16px}.studio-field{display:flex;flex-direction:column;gap:7px;font-size:16px;font-weight:700}.studio-field input,.studio-field textarea{width:100%;min-width:0;border:1px solid #bdcba6;border-radius:9px;background:#fffef9;padding:11px;color:#294638;font-size:17px;font-weight:400;line-height:1.5;resize:vertical}.studio-field textarea:focus-visible{outline:3px solid #a66b20;outline-offset:3px}.studio-note{padding:13px;background:#edf1df;border-radius:10px}.studio-note b{font-size:16px;line-height:1.5;display:block}.studio-note p{font-size:15px;margin-top:6px}.studio-inspiration{border-top:1px dashed #d2caad;padding-top:7px}.studio-inspiration summary{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:15px;font-weight:700;min-height:48px}.studio-inspiration summary::before{content:'+';font-size:24px}.studio-inspiration[open] summary::before{content:'−'}.studio-inspiration p{font-size:14px;line-height:1.6}.studio-idea-animals{display:grid;gap:9px;margin:10px 0}.studio-idea-animals article{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:0 8px;padding:5px;background:#f0efdf;border-radius:10px}.studio-idea-animals .animal{width:58px;height:62px;grid-row:1/3}.studio-idea-animals b{font-size:14px}.studio-idea-animals p{font-size:13px}.studio-idea-question{padding:8px;background:#fff2ce;border-radius:8px}.studio-next-hint{font-size:15px;color:#62764b;margin-top:auto;line-height:1.7}
-.studio-showcase{grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);align-items:start}.studio-exhibit{min-width:0}.studio-poster{background:#fffdf5;border:1px solid #ddd1ac;border-radius:9px;padding:15px;margin-top:12px;box-shadow:0 6px 20px #4a462316;text-align:center}.studio-poster-tag{display:inline-block;font-size:13px;letter-spacing:.08em;color:#7f875e;margin-bottom:10px}.studio-poster .studio-artwork{border:1px solid #e5e5dc}.studio-poster h3{font-size:25px;margin:14px 0 8px}.studio-poster>p{font-size:16px;white-space:pre-wrap}.studio-introduction{display:flex;flex-direction:column;gap:14px;padding:16px;background:#fffaf0;border:1px solid #ded4b6;border-radius:13px}.studio-introduction>.studio-button{background:#315b45;color:#fffdf3;font-size:18px;min-height:54px}.studio-download-note,.studio-status{font-size:13px;line-height:1.5;color:#647550}.studio-status:empty{display:none}
+.studio-drawing-footer{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:#6e7d59}.studio-notebook{min-width:0;padding:16px;background:#fffaf0;border:1px solid #ded4b6;border-radius:13px;display:flex;flex-direction:column;gap:16px}.studio-field{display:flex;flex-direction:column;gap:7px;font-size:16px;font-weight:700}.studio-field input,.studio-field textarea{width:100%;min-width:0;border:1px solid #bdcba6;border-radius:9px;background:#fffef9;padding:11px;color:#294638;font-size:17px;font-weight:400;line-height:1.5;resize:vertical}.studio-field textarea:focus-visible{outline:3px solid #a66b20;outline-offset:3px}
+.studio-introduction{display:flex;flex-direction:column;gap:14px;padding:16px;background:#fffaf0;border:1px solid #ded4b6;border-radius:13px}
 .mission-page:has(.creative-studio) .activity-workspace{display:block;padding:0;overflow:auto;min-height:0}.mission-page:has(.creative-studio) .creative-studio{min-height:100%}.mission-page:has(.creative-studio) .activity-workspace:before{display:none}
-@media(min-width:701px) and (max-height:750px){.studio-drawing{grid-template-columns:minmax(0,1fr) 230px}.studio-heading p{font-size:14px}.studio-heading h2{font-size:23px}.studio-notebook{padding:11px;gap:10px}.studio-note{padding:10px}.studio-note p,.studio-next-hint{font-size:14px}.studio-paper{max-width:820px;align-self:center}.studio-toolbar{gap:4px;padding:4px}.studio-tool-actions{gap:3px}.studio-introduction{gap:9px;padding:12px}.studio-field textarea{min-height:82px}.studio-showcase .studio-field{gap:4px;font-size:15px}}
-@media(max-width:1000px){.studio-drawing{grid-template-columns:minmax(0,1fr) 225px}.studio-notebook{padding:11px}.studio-toolbar{gap:4px}.creative-studio .studio-button{padding:7px 8px}.studio-showcase{grid-template-columns:minmax(0,1fr) minmax(300px,1fr)}}
+@media(min-width:701px) and (max-height:750px){.studio-drawing{grid-template-columns:minmax(0,1fr) 230px}.studio-notebook{padding:11px;gap:10px}.studio-paper{max-width:820px;align-self:center}.studio-toolbar{gap:4px;padding:4px}.studio-tool-actions{gap:3px}.studio-introduction{gap:9px;padding:12px}.studio-field textarea{min-height:82px}}
+@media(max-width:1000px){.studio-drawing{grid-template-columns:minmax(0,1fr) 225px}.studio-notebook{padding:11px}.studio-toolbar{gap:4px}.creative-studio .studio-button{padding:7px 8px}}
 .studio-exhibition,.museum-studio{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(240px,.8fr);gap:16px;align-items:start}.studio-exhibition-preview{min-width:0;background:#fff;border:1px solid #ddd7bc;padding:8px;border-radius:9px;box-shadow:0 4px 16px #364a2415}.studio-introduction dl{margin:0;display:grid;gap:7px}.studio-introduction dt{font-size:14px;color:#718057;font-weight:700}.studio-introduction dd{margin:0 0 12px;font-size:17px;line-height:1.6;white-space:pre-wrap;overflow-wrap:break-word}.museum-studio>.studio-artwork{border:1px solid #ddd7bc;border-radius:6px}.museum-first-invention{margin-top:14px;border-top:1px solid #ddd7bc;padding-top:8px}.museum-first-invention summary{cursor:pointer;font-weight:700;display:flex;align-items:center;min-height:48px;font-size:16px}.studio-exhibition-page .commission-work{overflow:auto}
-@media(min-width:701px){.mission-page:has(.studio-drawing) .activity-workspace{overflow:hidden}.mission-page:has(.creative-studio) .creative-studio.studio-drawing{height:100%;min-height:0;overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto;gap:8px 12px}.studio-drawing .studio-desk{display:contents}.studio-drawing .studio-desk>.studio-heading{display:none}.studio-drawing .studio-toolbar{grid-column:1/-1;grid-row:1;flex-wrap:nowrap;justify-content:space-between}.studio-drawing .studio-paper-slot{grid-column:1;grid-row:2;min-width:0;min-height:0;container-type:size;display:grid;place-items:center}.studio-drawing .studio-paper{width:min(100cqw,153.846cqh);height:auto;max-width:none;max-height:100%;aspect-ratio:1000/650;align-self:center;flex-shrink:1}.studio-drawing .studio-notebook{grid-column:2;grid-row:2/4;min-height:0;overflow:auto}.studio-drawing .studio-drawing-footer{grid-column:1;grid-row:3}.studio-drawing .studio-palette{flex-wrap:nowrap;gap:2px}.studio-drawing .studio-tool-actions{flex-wrap:nowrap;gap:3px}.studio-drawing .studio-toolbar .studio-button{white-space:nowrap}}
+@media(min-width:701px){.mission-page:has(.studio-drawing) .activity-workspace{overflow:hidden}.mission-page:has(.creative-studio) .creative-studio.studio-drawing{height:100%;min-height:0;overflow:hidden;grid-template-rows:auto minmax(0,1fr);gap:8px 12px}.studio-drawing .studio-toolbar{grid-column:1/-1;grid-row:1;flex-wrap:nowrap;justify-content:space-between}.studio-drawing .studio-paper-slot{grid-column:1;grid-row:2;min-width:0;min-height:0;container-type:size;display:grid;place-items:center}.studio-drawing .studio-paper{width:min(100cqw,153.846cqh);height:auto;max-width:none;max-height:100%;aspect-ratio:1000/650;align-self:center;flex-shrink:1}.studio-drawing .studio-notebook{grid-column:2;grid-row:2;min-height:0;overflow:auto}.studio-drawing .studio-palette{flex-wrap:nowrap;gap:2px}.studio-drawing .studio-tool-actions{flex-wrap:nowrap;gap:3px}.studio-drawing .studio-toolbar .studio-button{white-space:nowrap}}
 @media(min-width:701px) and (max-width:950px){.studio-drawing .studio-toolbar{flex-wrap:wrap;justify-content:flex-start;gap:3px}.studio-drawing .studio-width select{max-width:90px}}
-.museum-studio>p,.museum-studio>button{grid-column:1/-1}.museum-studio>button{width:fit-content;justify-self:start}
-@media(min-width:701px){.studio-drawing .studio-paper-slot{grid-row:2/4}.studio-drawing .studio-notebook{grid-row:2}.studio-drawing .studio-drawing-footer{grid-column:2;flex-direction:column;align-items:stretch;gap:4px}.studio-drawing .studio-drawing-footer>span{font-size:12px;line-height:1.45}.studio-drawing .studio-drawing-footer>.btn{width:100%}}
-@media(max-width:700px){.creative-studio{display:flex;flex-direction:column;padding:8px;overflow:visible}.studio-notebook{gap:12px}.studio-heading p{font-size:15px}.studio-paper{min-height:0}.studio-notebook .studio-note{display:none}.studio-drawing-footer{font-size:12px}.studio-idea-animals{grid-template-columns:1fr}.studio-introduction{padding:12px}.studio-poster{padding:10px}.studio-tool-actions{gap:4px}.studio-width{margin:0}.studio-swatch{width:48px;height:48px}.studio-heading h2{font-size:23px}.studio-exhibition,.museum-studio{grid-template-columns:minmax(0,1fr)}}
+
+@media(max-width:700px){.creative-studio{display:flex;flex-direction:column;padding:8px;overflow:visible}.studio-notebook{gap:12px}.studio-paper{min-height:0}.studio-drawing-footer{font-size:12px}.studio-introduction{padding:12px}.studio-tool-actions{gap:4px}.studio-width{margin:0}.studio-swatch{width:48px;height:48px}.studio-heading h2{font-size:23px}.studio-exhibition,.museum-studio{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:701px) and (max-width:900px) and (orientation:portrait){
- .mission-page:has(.creative-studio) .creative-studio.studio-drawing{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
+ .mission-page:has(.creative-studio) .creative-studio.studio-drawing{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
  .studio-drawing .studio-paper-slot{grid-column:1;grid-row:2}
- .studio-drawing .studio-notebook{grid-column:1;grid-row:3;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;max-height:190px}
- .studio-drawing .studio-notebook>.studio-eyebrow,.studio-drawing .studio-note,.studio-drawing .studio-next-hint{display:none}
- .studio-drawing .studio-inspiration{border:0;padding:0}
- .studio-drawing .studio-drawing-footer{grid-column:1;grid-row:4;flex-direction:row;align-items:center}
- .studio-drawing .studio-drawing-footer>.btn{width:auto}
+ .studio-drawing .studio-notebook{grid-column:1;grid-row:3;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;max-height:31vh}
+
+ .studio-drawing .studio-drawing-footer{grid-column:1/-1}
+
 }
 /* Compact art tools keep the paper large; additional tools scroll within the bar. */
 .studio-drawing .studio-toolbar{flex-wrap:nowrap;gap:8px;padding:5px 7px;min-width:0}
@@ -62,29 +60,6 @@
 .studio-swatches{display:flex;gap:4px;flex:none}.studio-swatch{width:42px;height:42px;min-width:42px;border-radius:50%;border:3px solid #fff;background:var(--swatch);box-shadow:0 0 0 1px #b9bfa8;cursor:pointer;padding:0}.studio-swatch[aria-pressed="true"]{box-shadow:0 0 0 3px #2f5a2c;transform:scale(1.06)}.studio-swatch:focus-visible{outline:3px solid #e6bd56;outline-offset:2px}@media(max-width:1100px){.studio-swatch{width:38px;height:38px;min-width:38px}}
 .studio-toolbar .studio-swatch,.creative-studio .studio-swatch{width:44px;height:44px;min-width:44px;min-height:44px;flex:none}
 
-/* The arrow follows the first unanswered question without moving focus. */
-#app .studio-showcase .studio-intro-guidance{grid-column:1/-1;margin:0;padding:5px 10px;border-radius:8px;background:#e8efd6;color:#2f4a35;font-weight:700;font-size:clamp(16px,1.4vw,22px)}
-#app .studio-showcase .studio-answer{position:relative;display:flex;flex-direction:column}
-#app .studio-showcase .studio-intro-field :is(input,textarea){background:#f3f6e9;border-color:#aebd92}
-#app .studio-showcase .studio-intro-field[data-current] :is(input,textarea){padding-inline-start:42px;background:#fff3cd;border-color:#a76a1d}
-#app .studio-showcase .studio-answer :is(input,textarea)::placeholder{color:#625e48;opacity:1}
-@media(max-width:480px){#app #main .studio-showcase .studio-intro-field textarea{min-height:84px}}
-#app .studio-showcase .studio-intro-arrow{display:none}
-#app .studio-showcase .studio-intro-field[data-current] .studio-intro-arrow{position:absolute;display:block;inset-block-start:10px;inset-inline-start:9px;pointer-events:none}
-#app .studio-showcase .studio-sample-button{align-self:flex-start;min-height:46px;margin:2px 0 4px;padding:6px 14px;border:2px dashed #c9b98d;border-radius:12px;background:#fffdf4;color:#3d6a4a;font:400 clamp(18px,1.3vw,22px)/1.2 var(--font-display)}
-#app .studio-sample[popover]{width:min(640px,92vw);margin:auto;padding:18px 20px;border:2px solid #c9b98d;border-radius:18px;background:#fffaeb;box-shadow:0 20px 50px #2a1d0b66}
-#app .studio-sample[popover]::backdrop{background:var(--scrim)}
-#app .studio-sample .studio-sample-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:#2f4a35;font:400 clamp(22px,1.6vw,28px)/1.2 var(--font-display)}
-#app .studio-sample dl{margin:0;display:grid;gap:10px}
-#app .studio-sample dl>div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px;padding-bottom:8px;border-bottom:1px dashed #dccb9f}
-#app .studio-sample dt{color:#726544;font-size:18px}
-#app .studio-sample dd{margin:0;color:#2f3b2a;font-size:clamp(20px,1.5vw,26px);line-height:1.4;word-break:keep-all}
-#app .studio-sample>p{margin:10px 0 0;color:#7a6a45;font-size:17px}
-#app .studio-showcase .studio-field-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#app .studio-showcase .studio-field-head>label{font-weight:700}
-#app .studio-showcase .studio-assist-mini{flex:none;max-width:44%;min-height:40px;padding:2px 8px;border:1px solid #c9b98d;border-radius:10px;background:#fffaeb;color:#5b5236;font-size:16px}
-#app .studio-showcase .studio-poster-empty{margin:6px 0 0;padding:8px 12px;border-radius:10px;background:#fff1c9;color:#6b4a12;font-size:clamp(17px,1.2vw,20px);text-align:center}
-
 /* A single cue follows the action. It settles into a visible marker after four pulses. */
 #app .workshop-arrow, dialog .workshop-arrow{
   display:inline-block;flex:none;width:26px;height:26px;min-width:26px;min-height:26px;
@@ -94,9 +69,6 @@
 .workshop-arrow.points-down{rotate:90deg}
 @keyframes workshop-point{50%{transform:translateX(3px);opacity:.38}}
 @media(prefers-reduced-motion:reduce){#app .workshop-arrow,dialog .workshop-arrow{animation:none}}
-#app .studio-showcase .studio-intro-arrow .workshop-arrow{width:24px;height:24px;min-width:24px;min-height:24px}
-#app .studio-title-cue{display:none;margin-inline-start:8px}
-#app .studio-drawing[data-next="title"] .studio-title-cue{display:inline-flex}
 #app .studio-empty .workshop-arrow{margin-top:5px}
 #app #main.stage-5 .workshop-guide{
   display:flex;align-items:center;gap:8px;margin:0;color:#604314;
@@ -126,15 +98,32 @@
 #app #main.stage-5 .mission-footer .quiet > .workshop-arrow ~ .icon{display:none}
 #app #main.stage-5 .design-name > label[data-workshop-next]{justify-content:flex-start}
 #app #main.stage-5 .design-name > label[data-workshop-next] > .name-input-badge{margin-inline-start:auto}
-#app #main.stage-5 .studio-drawing[data-next="title"] [data-studio-field="title"]{background:#fff3cd;border-color:#a76a1d}
-
-/* The current step is announced in the footer. Leave room for all four fields. */
-#app #main.stage-5 .studio-introduction>[data-studio-action="download"]{
-  background:#fffdf4;color:#294b3e;border:2px solid #b6b99c;box-shadow:none
+.studio-drawing[data-next="draw"] .studio-draw-surface:focus{outline:4px solid #ae722a;outline-offset:-5px}
+/* A single notebook beside the canvas. Leave the footer in place while typing. */
+#app #main.stage-5 .studio-drawing .studio-notebook{
+  align-self:safe center;gap:clamp(12px,2vh,22px);padding:clamp(12px,1.2vw,22px);
 }
-#app #main.stage-5 .studio-introduction>.studio-status:empty{display:none}
-@media (orientation:landscape){
-  #app #main.stage-5 .creative-studio [data-studio-guidance]{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;margin:0}
-  #app #main.stage-5 .studio-introduction{row-gap:6px;padding-block:10px}
-  #app #main.stage-5 .studio-introduction .studio-field-head label{line-height:1.2;word-break:keep-all}
+#app #main.stage-5 .studio-notebook .studio-field{gap:6px}
+#app #main.stage-5 .studio-notebook .studio-field>span{font-size:clamp(19px,1.45vw,26px);line-height:1.3}
+#app #main.stage-5 .studio-notebook :is(input,textarea){
+  padding:10px 12px;line-height:1.4;font-size:clamp(19px,1.4vw,26px)!important;
+  min-height:50px;border:2px solid #b8c2a5;resize:none;word-break:keep-all;overflow-wrap:anywhere;
+}
+#app #main.stage-5 .studio-notebook textarea{height:calc(4.2em + 24px)}
+#app #main.stage-5 .studio-notebook :is(input,textarea)::placeholder{opacity:1;color:#746e58}
+#app #main.stage-5 .studio-drawing[data-next="title"] [data-studio-field="title"],
+#app #main.stage-5 .studio-drawing[data-next="purpose"] [data-studio-field="purpose"]{
+  background:#fff6d8;border-color:#ab712c
+}
+#app #main.stage-5 .studio-notebook :is(input,textarea):focus{outline:3px solid #37644b;outline-offset:1px;background:white}
+#app #main.stage-5 .studio-notebook .studio-drawing-footer{
+  padding:0;background:transparent;flex-direction:column;align-items:stretch;gap:5px
+}
+#app #main.stage-5 .studio-notebook [data-studio-action="download"]{
+  min-height:46px;background:#edf2e5;border:1px solid #adbea0;box-shadow:none;color:#32523e;font-size:clamp(18px,1.25vw,22px)
+}
+.studio-notebook [data-studio-status]:empty{display:none}
+@media(max-height:610px) and (orientation:landscape){
+  #app #main.stage-5 .studio-drawing .studio-notebook{gap:8px;padding:10px;overflow-y:auto}
+  #app #main.stage-5 .studio-notebook textarea{height:calc(2.8em + 24px)}
 }

@@ -6,6 +6,7 @@ import {animal,art,mori,icon,btn,choice,workshopArrow,esc,villageURL,withParticl
 import {experimentDiagram} from './inquiry-views.js';
 import {motionStrip} from './animal-motion.js';
 import {bodyPartCard} from './link-course.js';
+import {studioDetails} from './studio.js';
 import {studioArtwork} from './studio-views.js';
 import {conceptButton} from './concept-video.js';
 import {motionVideoURL} from './motion-video.js';
@@ -34,7 +35,7 @@ export function commissionLetter(s,id){if(id===5&&s.studioRecord)return studioLe
   <div class="dialog-actions">${btn('잠깐 뒤에','close-dialog','quiet')}${btn('부탁 도와주기 '+icon('arrow'),'commission-accept','primary',`data-id="${id}"`)}</div>
  </article>`;}
 export function commissionPreview(s,id){const c=COMMISSIONS[id-1],n=[0,1].filter(i=>campaignDone(s,id,i)).length;return `<section class="commission-preview">${npcPortrait(c)}<div><small>${c.npc}의 ${id===1?'선택 의뢰':'부탁'}</small><h3>${id===5&&s.studioRecord?'네 상상을 전시해 줄래?':c.title}</h3><p>${id===1?'핵심 관찰·비교 16개로 숲 복구 · 전시 의뢰는 선택':'탐험하고 · 부탁을 해결하고 · 전시관 열기'}</p><span>${n===2?'답장 보냄':id===1?'선택 활동':'부탁 해결 중'} · ${c.exhibit}</span></div></section>`;}
-function studioIntroduction(record){return `<div class="studio-introduction"><h2>${esc(record.title)}</h2><dl><dt>누구를 위한 발명이야?</dt><dd>${esc(record.audience)}</dd><dt>어떻게 쓰면 될까?</dt><dd>${esc(record.purpose)}</dd><dt>어디에서 아이디어를 얻었어?</dt><dd>${esc(record.inspiration)}</dd></dl></div>`;}
+function studioIntroduction(record){return `<div class="studio-introduction"><h2>${esc(record.title)}</h2><dl>${studioDetails(record).map(([label,text])=>`<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')}</dl></div>`;}
 function studioLetter(s){const c=COMMISSIONS[4];return `<article class="resident-letter">
  <div class="letter-sender">${npcPortrait(c)}<div><small>보낸 사람</small><b>${c.npc}</b></div></div>
  <h3>네 상상을 전시해 줄래?</h3>

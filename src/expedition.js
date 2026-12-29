@@ -388,7 +388,7 @@ export function claimTask(s,stage,step){
 }
 export function recordTrial(s,round){const d=s.designs[round];if(!d)return null;const result=testDesign(d);d.trials.push({problem:d.problem,feature:d.feature,structure:d.structure,spot:d.spot,passed:result.passed});if(d.trials.length>30)d.trials.shift();return result;}
 export function taskHint(stage,step){
-  if(stage===5&&step>=2)return step===2?'동물에게 얻은 아이디어를 빈 도화지에 그려 봐. 마음껏 상상하고 네 발명품에 이름을 붙여 줘.':'누구를 돕는 발명인지, 어떻게 쓰는지, 어떤 동물에게 아이디어를 얻었는지 소개해 줘.';
+  if(stage===5&&step>=2)return '발명품을 그리고 이름과 한 줄 소개를 적어 줘.';
   if(stage===1)return step%2===0?'동물마다 핵심 특징 하나를 살펴보고 맞는 설명을 골라 줘.':'직접 본 눈·다리·몸을 떠올려 같은 점과 다른 점을 다시 골라 봐.';
   if(stage===2)return step===2?'몸에서 누구나 확인할 수 있는 기준을 골라, 동물을 나눠 봐.':step%2===0?'지금의 기준을 한 번 더 읽고 동물의 몸을 살펴봐.':'예상을 고른 뒤 분류 바꾸기를 눌러 결과를 확인해 봐.';
   if(stage===3&&step===4)return '길마다 그곳에서 만난 동물을 골라 네 곳을 끝까지 지나가 봐.';
@@ -399,7 +399,7 @@ export function taskHint(stage,step){
 // Names what is still missing or wrong so a retry needs a second look, not a guess.
 // wrong: keys the views mark on the matching card ('compare:common', 'sort:frog', 'link:body', 'case:habitat').
 export function taskMistake(s,stage,step){
-  if(stage===5&&step>=2&&s.studio)return taskReady(s,stage,step)?null:{text:studioHint(s.studio,step),wrong:[]};
+  if(stage===5&&step>=2&&s.studio)return taskReady(s,stage,step)?null:{text:studioHint(s.studio),wrong:[]};
   const round=Math.floor(step/2),names=ids=>ids.map(id=>ANIMALS[id].name).join(', ');
   if(stage===1&&step%2===0){const id=nextObservation(s,round);if(!id)return null;const o=OBSERVATIONS[id].find(o=>o.id===OBSERVE_REQUIRED[id]);return {text:`${ANIMALS[id].name}의 ${withParticle(o.label)} 살펴보고 맞는 설명 하나를 골라 줘.`,wrong:[]};}
   if(stage===1){if(compareDone(s,round))return null;const focus=COMPARE_FOCUS[round],asked=focus?COMPARES[round].filter(q=>s.compares[round][q.key]):COMPARES[round];if(!asked.length)return {text:'무엇을 견줄지 먼저 고르고, 맞는 설명을 하나 골라 줘.',wrong:[]};const out=[],slot=k=>k==='common'?'같은 점':'다른 점';for(const q of asked){const pick=s.compares[round][q.key];if(pick===`${q.key}-${q.answer}`)continue;const card=compareCards(round).find(c=>c.ref===pick);

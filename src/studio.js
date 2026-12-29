@@ -37,20 +37,26 @@ const box=e=>{const r=e.width/2,xs=e.points.map(p=>p.x),ys=e.points.map(p=>p.y);
 const erasedAt=(p,width,erasers)=>erasers.some(e=>p.x>=e.x0&&p.x<=e.x1&&p.y>=e.y0&&p.y<=e.y1&&e.points.some((a,i)=>segmentDistance(p,a,e.points[i+1]||a)+width/2<=e.width/2));
 // ponytail: checks the sampled points of each line (≤1.5px apart), not every pixel; enough to tell "nothing left" from "something left".
 const hasDrawing=studio=>{const erasers=studio.strokes.map((s,index)=>s.tool==='eraser'?{...box(s),index}:null).filter(Boolean);return studio.strokes.some((stroke,i)=>stroke.tool!=='eraser'&&stroke.color!=='#ffffff'&&stroke.points.some(p=>!erasedAt(p,stroke.width,erasers.filter(e=>e.index>i))));};
-export function studioDrawingNext(value){const studio=normalizeStudio(value);if(!hasDrawing(studio))return 'draw';return studio.title.trim()?'continue':'title';}
-export function studioDrawingReady(value){return studioDrawingNext(value)==='continue';}
-export function studioIntroNext(value){
+function nextField(value,includeIntro){
   const studio=normalizeStudio(value);
-  return ['title','audience','purpose','inspiration'].find(key=>!studio[key].trim())||(hasDrawing(studio)?'continue':'draw');
+  if(!hasDrawing(studio))return 'draw';
+  if(!studio.title.trim())return 'title';
+  if(includeIntro&&!studio.purpose.trim())return 'purpose';
+  return 'continue';
 }
+export const studioDrawingNext=value=>nextField(value,false);
+export const studioDrawingReady=value=>studioDrawingNext(value)==='continue';
+export const studioIntroNext=value=>nextField(value,true);
 export function studioReady(value){return studioIntroNext(value)==='continue';}
-export function studioHint(value,step=2){
-  const studio=normalizeStudio(value);
-  if(!hasDrawing(studio))return '빈 도화지에 네 발명 아이디어를 자유롭게 그려 봐. 정해진 모양은 없어!';
-  if(!studio.title.trim())return '네가 그린 발명품에 이름을 붙여 줘.';
-  if(step===2)return '그림을 더 꾸며도 좋아. 준비되면 작품 소개를 써 보자.';
-  if(!studio.audience.trim())return '이 발명품이 누구를 도와주는지 알려 줘.';
-  if(!studio.purpose.trim())return '어떻게 쓰는 발명품인지 네 생각을 적어 줘.';
-  if(!studio.inspiration.trim())return '어떤 동물의 특징에서 아이디어를 얻었는지 소개해 줘.';
-  return '그림과 소개가 준비됐어! 작품을 저장하고 전시관에 보내 보자.';
+export const STUDIO_PROMPTS={
+  draw:'빈 도화지에 내 발명품을 그려 봐.',
+  title:'작품 이름을 적어 줘.',
+  purpose:'어떻게 쓰는 발명품인지 한 줄로 소개해 줘.',
+  continue:'그림과 소개가 준비됐어!'
+};
+export const studioHint=value=>STUDIO_PROMPTS[studioIntroNext(value)];
+// Older exhibits can include two extra answers. Keep them in the gallery and PNG.
+export function studioDetails(s){
+  return [['누구를 위한 발명이야?',s.audience],['작품 소개',s.purpose],['어디에서 아이디어를 얻었어?',s.inspiration]]
+    .filter(([,text])=>text?.trim());
 }

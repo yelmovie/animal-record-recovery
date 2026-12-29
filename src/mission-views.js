@@ -17,7 +17,7 @@ export const INSTRUCTIONS={
   2:['동물 카드를 누른 뒤 놓을 O·X 칸을 눌러 봐. 끌어 놓아도 돼.','연구원 세 명의 결과가 왜 다를까? 기준을 고쳐 다시 검증해 봐.','낱말로 나만의 질문을 만들고, 동물 카드를 눌러 O·X 칸에 놓아 봐. 끌어 놓아도 돼.','내 기준을 검증하고, 날개 기준과 비교해 봐.'],
  3:['어느 부분으로 움직일지 예상하고, 영상을 재생해 전시관에 보낼 사진 한 장을 찍어 봐.','새 동물도 예상한 뒤 영상을 재생하고, 마음에 드는 순간을 전시 사진으로 남겨 봐.','개구리가 헤엄칠 때 쓰는 몸 부분을 골라 들고 길을 지나가 봐.','게가 걸어갈 때 쓰는 몸 부분을 골라 들고 길을 지나가 봐.','길마다 그곳에서 만난 동물을 골라 네 곳을 끝까지 지나가 봐.'],
   4:['반짝이는 단서를 눌러 보고, 어떤 동물인지 골라 봐.','발견한 풍경을 떠올리며 동물의 집을 골라 주고, 움직이는 방법을 눌러 봐.','새로운 동물이 숨어 있어. 빛을 비춰 특징을 발견하고 근거로 추리해 봐.','찾아낸 몸의 특징으로 어떻게 움직이는지 살펴보고 집으로 안내해 줘.','땅속에 숨은 동물이야. 빛을 비춰 앞발과 눈을 찾아보고 근거로 추리해 봐.','찾아낸 앞발 모양으로 어떻게 다니는지 골라 주고, 땅속 집으로 안내해 줘.'],
-  5:['동물의 특징을 고르고, 부품을 수영 신발에 붙여 봐.','영상으로 동물의 특징이 하는 일을 알아봐.','이제 네 차례! 빈 도화지에 새로운 발명품을 자유롭게 그리고 이름을 붙여 봐.','누구를 돕는 발명인지, 어떻게 쓰는지 소개해 봐.'],
+  5:['동물의 특징을 고르고, 부품을 수영 신발에 붙여 봐.','영상으로 동물의 특징이 하는 일을 알아봐.','내 발명품을 그리고 한 줄로 소개해 줘.','내 발명품을 그리고 한 줄로 소개해 줘.'],
 };
 // Drag cards are also tap targets (pick → place); zones take a drop or a tap after a pick.
 const dragCard=(ref,inner,data,v,cls='')=>`<button type="button" class="drag-card ${cls} ${v.picked?.ref===ref?'picked':''}" data-drag data-action="pick" data-ref="${ref}" ${data} aria-pressed="${v.picked?.ref===ref}">${inner}</button>`;
@@ -26,7 +26,7 @@ const dropZone=(action,data,inner,cls='',label='')=>`<div class="drop-zone ${cls
 // Object particle that fits the last syllable (눈을 · 다리를).
 const jong=w=>(w.charCodeAt(w.length-1)-0xac00)%28>0,eul=w=>jong(w)?'을':'를',eun=w=>jong(w)?'은':'는';
 const miss=(v,key)=>v.feedback?.wrong?.includes(key)?'retry':'';
-export function activityView(s,v){if(v.stage===5&&v.step>=2)return studioView(s.studio,{showcase:v.step===3});return [null,observeView,sortView,habitatView,caseView,designView][v.stage](s,{...v,round:Math.floor(v.step/2)});}
+export function activityView(s,v){if(v.stage===5&&v.step>=2)return studioView(s.studio);return [null,observeView,sortView,habitatView,caseView,designView][v.stage](s,{...v,round:Math.floor(v.step/2)});}
 
 // Extra facts stay folded so they never interrupt the required observation route.
 const ahaNote=o=>o.aha?`<details class="forest-extra"><summary>더 알아보기</summary><p>${o.aha}</p></details>`:'';

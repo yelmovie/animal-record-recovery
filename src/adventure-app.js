@@ -5,7 +5,7 @@ import {mountBroadcastAudio} from './broadcast-audio.js';
 import {researchDiaryView} from './research-report.js';
 import {createRecordStorage,storageMessage} from './record-storage.js';
 import {mountFlashlight,clueFoundView,flashlightGuessView,journeyEvidenceView} from './flashlight.js';
-import {normalizeStudio} from './studio.js';
+import {normalizeStudio,studioIntroNext,studioHint} from './studio.js';
 import {mountStudio,downloadStudioArtwork} from './studio-runtime.js';
 import {createMotionPlayer,videoFrameAt,toggleMotionFullscreen,motionVideoURL} from './motion-video.js';
 import {createChoiceLock} from './choice-lock.js';
@@ -187,7 +187,11 @@ function render(){
   unmountStudio?.();unmountStudio=null;
   if(screen!=='mission'||stage!==5)swimTest=null;
   if(screen==='mission'&&stage===5&&step===1){step=claimTask(s,5,1).ok?2:0;s.step[5]=step;repairingWorkshop=step===0;}
-  if(screen==='mission'&&stage===5&&step>=2&&!s.studio)s.studio=normalizeStudio(null);
+  // Old drawing and introduction bookmarks now open the same editor.
+  if(screen==='mission'&&stage===5&&step>=2){
+    step=2;s.step[5]=step;
+    s.studio??=normalizeStudio(s.studioRecord);
+  }
   if(screen==='mission'&&stage===3&&step===4)relay??={section:relayNext(s),phase:'pick',animal:'',note:'',wrong:'',hint:false,token:0,used:{}};else relay=null;
   // A request opens on its first unfinished card and then stays where the learner moves it.
   if(screen==='commission'&&requestCard===null)requestCard=firstOpenCard(s,stage,requestParts(stage,commissionIndex));
@@ -471,7 +475,8 @@ function enter(id,replay=false){
 function reviewActivities(id){
   if(!isStageOpen(s,id))return;const t=STAGES[id-1];
   modal(t.name+' · 활동 선택',`<p>해 보고 싶은 활동을 골라. 보관한 관찰과 비교 기록은 그대로야.</p><div class="review-activities">${t.tasks.map((title,index)=>{
-    const earned=s.activities.includes(`${id}-${index}`),open=index===0||s.activities.includes(`${id}-${index-1}`);
+    if(id===5&&index===3)return '';
+    const earned=s.activities.includes(`${id}-${id===5&&index===2?3:index}`),open=index===0||s.activities.includes(`${id}-${index-1}`);
     if(id===5&&index===1)return btn(`${earned?'✓ ':''}2. ${title}`,'concept-open','secondary',`data-id="${LAB_CONCEPT[s.designs[0].problem]||LAB_CONCEPT.swim}" ${earned?'':'disabled'}`);
     return btn(`${earned?'✓ ':''}${index+1}. ${title}`,'review-open','secondary',`data-id="${id}" data-value="${index}" ${open?'':'disabled'}`);
   }).join('')}</div>${s.completed.includes(id)?`<div class="dialog-actions">${btn('주민 의뢰 보기','commission-open','primary',`data-id="${id}" data-value="0"`)}</div>`:''}`);
@@ -484,7 +489,19 @@ function advance(fromPond=false){
   if(screen!=='mission')return;
   if(firstSortHolds()){render();return;}
   stopMotion();
-  const result=claimTask(s,stage,step);if(!result.ok){const m=isStageOpen(s,stage)?taskMistake(s,stage,step):null;if(stage===4&&step%2===0&&m?.wrong?.some(k=>k.startsWith('case:')))panelPages.set(panelKey('.case-activity'),m.wrong.includes('case:candidate')?0:1);return say(m?.text||taskHint(stage,step),false,m?.wrong);}
+  // Validate before awarding either of the two stored activities. Do not
+  // remount the canvas (and lose its undo stack) when an entry is missing.
+  const studio=stage===5&&step>=2;
+  if(studio){
+    const next=studioIntroNext(s.studio);
+    if(next!=='continue'){
+      document.querySelector('#announcer').textContent=studioHint(s.studio);
+      app.querySelector?.(next==='draw'?'[data-studio-surface]':'[data-studio-field="'+next+'"]')?.focus?.();
+      return;
+    }
+    if(!claimTask(s,5,2).ok)return say('먼저 발명품을 시험해 봐.');
+  }
+  const result=claimTask(s,stage,studio?3:step);if(!result.ok){const m=isStageOpen(s,stage)?taskMistake(s,stage,step):null;if(stage===4&&step%2===0&&m?.wrong?.some(k=>k.startsWith('case:')))panelPages.set(panelKey('.case-activity'),m.wrong.includes('case:candidate')?0:1);return say(m?.text||taskHint(stage,step),false,m?.wrong);}
   let film=null;
   if(stage===5&&step===0){
     const d=s.designs[0];
@@ -492,7 +509,7 @@ function advance(fromPond=false){
       const key=swimKey(d);
       if(swimTest?.key!==key)swimTest={...swimTrial(d),key,prev:swimTest?.share??null,open:false,go:false};
       if(fromPond===true&&swimTest.open&&swimTest.crossed&&testDesign(d).passed){
-        // Close the trial before mounting either studio step, including on a replay.
+        // Close the trial before mounting the editor, including on a replay.
         swimTest.open=false;swimTest.go=true;
       }else if(!swimTest.go){
         swimTest.open=true;feedback=null;picked=null;render();
@@ -504,7 +521,7 @@ function advance(fromPond=false){
     step=1;if(seen.fresh||fromPond===true)film=LAB_CONCEPT[s.designs[0].problem];
   }
   playSound(s.soundEnabled,true);
-  if(step===STAGES[stage-1].tasks.length-1){
+  if(studio||step===STAGES[stage-1].tasks.length-1){
     save();
     if(stage===1){completeStage(result.firstStage);return;}
     openCommission(stage);

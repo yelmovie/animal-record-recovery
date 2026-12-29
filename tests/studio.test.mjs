@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createStudio,normalizeStudio,studioDrawingReady,studioDrawingNext,studioReady,studioHint} from '../src/studio.js';
+import {createStudio,normalizeStudio,studioDrawingReady,studioDrawingNext,studioReady,studioHint,studioIntroNext,studioDetails} from '../src/studio.js';
 import {freshExpedition,restoreExpedition,taskReady,claimTask,taskMistake} from '../src/expedition.js';
 import {campaignFixture} from './fixtures/campaign-state.mjs';
 
@@ -14,7 +14,12 @@ test('studio accepts freely authored ideas without a fixed product or correct pi
   draft.title='상상하는 어떤 발명';
   assert.equal(studioDrawingReady(draft),true);
   assert.equal(studioReady(draft),false);
-  assert.match(studioHint(draft,3),/누구/);
+  assert.match(studioHint(draft),/한 줄/);
+  draft.purpose='  ';assert.equal(studioIntroNext(draft),'purpose');
+  draft.purpose='나비 날개처럼 우산이 펼쳐져요.';
+  assert.equal(studioReady(draft),true);
+  assert.deepEqual(studioDetails(draft),[['작품 소개',draft.purpose]]);
+  assert.deepEqual(studioDetails(artwork()).map(x=>x[1]),[artwork().audience,artwork().purpose,artwork().inspiration]);
   assert.equal(studioReady(artwork()),true);
   assert.equal(studioDrawingReady({...artwork(),strokes:[{color:'#ffffff',width:20,points:[{x:1,y:1}]}]}),false,'eraser marks alone are not a drawing');
 });

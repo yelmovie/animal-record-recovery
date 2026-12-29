@@ -622,28 +622,6 @@ dialog:has(.resident-letter)>.dialog-heading .btn .icon{width:22px;height:22px}
   #app .mission-page .studio-drawing .studio-note{padding:6px 8px}
 }
 
-/* ── 5-3 Showcase form ─────────────────────────────────────────────────
-   The poster artwork fills its card; the two long answers stretch so the form has no blank tail. */
-#app .mission-page .activity-workspace>.creative-studio.studio-showcase{height:100%;min-height:0;overflow:hidden;padding:calc(var(--hud-top) + 4px) 14px 88px!important;gap:14px;align-items:stretch;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}
-#app .mission-page .studio-showcase .studio-exhibit{display:flex;flex-direction:column;min-height:0;gap:10px}
-#app .mission-page .studio-showcase .studio-exhibit>.studio-heading{flex:none;margin:0 auto!important;padding:6px 20px;border:2px solid var(--ui-frame);border-radius:14px;background:var(--ui-paper);box-shadow:0 3px 0 #4a3a2266;text-align:center}
-#app .mission-page .studio-showcase .studio-heading h2{font-size:var(--c-title)}
-#app .mission-page .studio-showcase .studio-heading p{font-size:var(--c-small)}
-#app .mission-page .studio-showcase .studio-poster{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:12px;border:3px solid var(--ui-frame);border-radius:22px;background:var(--ui-paper);box-shadow:0 6px 0 #4a3a2266}
-#app .mission-page .studio-showcase .studio-poster>div{flex:1 1 0;min-height:0;width:100%;display:flex;justify-content:center}
-#app .mission-page .studio-showcase .studio-poster>div>.studio-artwork{width:auto;height:100%;max-width:100%;border:2px solid #e2d6b2}
-#app .mission-page .studio-showcase .studio-poster>h3{margin:2px 0 0;font-size:var(--c-title)}
-#app .mission-page .studio-showcase .studio-poster>p{margin:0;font-size:var(--c-body)}
-#app .mission-page .studio-showcase .studio-poster-tag{margin:0;font-size:var(--c-small)}
-#app .mission-page .studio-showcase .studio-introduction{display:flex;flex-direction:column;gap:clamp(6px,1.2vh,14px);min-height:0;overflow:auto;padding:clamp(10px,1.6vh,18px) 16px;border:3px solid var(--ui-frame);border-radius:22px;background:var(--ui-paper);box-shadow:0 6px 0 #4a3a2266}
-#app .mission-page .studio-showcase .studio-field{gap:4px;font-size:var(--c-body)}
-#app .mission-page .studio-showcase .studio-field>span{font-size:var(--c-body)}
-#app .mission-page .studio-showcase .studio-field input{height:auto;min-height:clamp(44px,5.6vh,60px);font-size:var(--c-body)}
-#app .mission-page .studio-showcase .studio-field textarea{flex:1 1 0;height:auto;min-height:52px;font-size:var(--c-body);resize:none}
-#app .mission-page .studio-showcase .studio-introduction>.btn{flex:none;min-height:clamp(50px,6.4vh,70px);font-size:var(--c-body)}
-#app .mission-page .studio-showcase .studio-download-note{margin:0;font-size:var(--c-small)!important}
-@media(max-height:650px){#app .mission-page .studio-showcase .studio-download-note,#app .mission-page .studio-showcase .studio-heading p{display:none}}
-
 /* ── Reward (장소 복구 완료) ────────────────────────────────────────────
    Lighter veil so the trail-map art reads, the block sits in the middle of the screen,
    lines that sit on the art get a cream chip, and the actions sit below the result. */

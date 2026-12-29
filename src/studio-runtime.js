@@ -1,5 +1,5 @@
-import {normalizeStudio,studioShape,studioDrawingNext,studioIntroNext} from './studio.js';
-import {studioArtwork,studioIntroGuidance} from './studio-views.js';
+import {normalizeStudio,studioShape,studioIntroNext,STUDIO_PROMPTS,studioDetails} from './studio.js';
+import {studioArtwork} from './studio-views.js';
 import {workshopArrow} from './presentation.js';
 import {strokeMarkup,drawStudioStroke,hsvToHex,hexToHsv} from './studio-brush.js';
 import {hands} from './drag.js';
@@ -12,16 +12,11 @@ export function mountStudio(root,{getStudio,onChange,onDownload}={}){
  const state=()=>normalizeStudio(getStudio());
  const status=message=>{const el=host.querySelector('[data-studio-status]');if(el)el.textContent=message;};
  const buttons=()=>{host.querySelector('[data-studio-action="undo"]')?.toggleAttribute('disabled',!state().strokes.length);host.querySelector('[data-studio-action="redo"]')?.toggleAttribute('disabled',!redo.length);};
- const hint=host.querySelector('[data-studio-guidance]');
- const showcase=host.dataset.studio==='showcase';
- const introFields=showcase?[...host.querySelectorAll('[data-studio-intro-field]')]:[];
  const footer=root.querySelector('.mission-footer');
  const guidance=()=>{
-  const next=showcase?studioIntroNext(state()):studioDrawingNext(state());
+  const next=studioIntroNext(getStudio());
   host.dataset.next=next;
-  for(const field of introFields)field.toggleAttribute('data-current',field.dataset.studioIntroField===next);
-  const target=next==='continue'?footer?.querySelector('[data-action="advance"]'):
-    showcase&&next==='draw'?footer?.querySelector('[data-action="previous"]'):null;
+  const target=next==='continue'?footer?.querySelector('[data-action="advance"]'):null;
   const previous=footer?.querySelector('[data-workshop-next]');
   if(previous!==target){
     previous?.removeAttribute('data-workshop-next');
@@ -33,12 +28,16 @@ export function mountStudio(root,{getStudio,onChange,onDownload}={}){
   }
   const go=footer?.querySelector('[data-action="advance"]');
   go?.classList.toggle('action-cue',next==='continue');
-  const message=showcase?studioIntroGuidance(next):{draw:'도화지에 내 발명을 그려 봐.',title:'그림에 어울리는 이름을 적어 줘.',continue:'준비되면 아래 ‘작품 소개하기’를 눌러 줘.'}[next];
-  if(hint&&hint.textContent!==message)hint.textContent=message;
   const prompt=footer?.querySelector('.mission-now');
-  if(prompt&&prompt.textContent!==message)prompt.textContent=message;
+  if(prompt&&prompt.textContent!==STUDIO_PROMPTS[next])prompt.textContent=STUDIO_PROMPTS[next];
  };
- const refresh=()=>{const s=state(),preview=host.querySelector('[data-studio-preview]');if(preview)preview.innerHTML=studioArtwork(s);const empty=host.querySelector('[data-studio-empty]');if(empty)empty.hidden=studioDrawingNext(s)!=='draw';const title=host.querySelector('[data-studio-title]');if(title)title.textContent=s.title||'아직 이름 없는 발명';const purpose=host.querySelector('[data-studio-purpose]');if(purpose)purpose.textContent=s.purpose||'어떻게 쓰는지 소개해 줘.';buttons();guidance();};
+ const refresh=()=>{
+  const preview=host.querySelector('[data-studio-preview]');
+  if(preview)preview.innerHTML=studioArtwork(state());
+  buttons();guidance();
+  const empty=host.querySelector('[data-studio-empty]');
+  if(empty)empty.hidden=host.dataset.next!=='draw';
+ };
  const save=next=>{onChange(normalizeStudio(next));refresh();};
  const controls=()=>{
   host.querySelectorAll('[data-studio-tool]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.studioTool===settings.tool)));
@@ -61,15 +60,15 @@ export function mountStudio(root,{getStudio,onChange,onDownload}={}){
  const point=e=>{const box=surface.getBoundingClientRect();return {x:Math.round(clamp((e.clientX-box.left)/box.width*1000,1000)),y:Math.round(clamp((e.clientY-box.top)/box.height*650,650))};};
  // Every finger on the paper keeps its own line; only the line of the finger at work is shown and kept.
  const fingers=hands(),paint=()=>{const at=fingers.lead();if(at&&live)live.innerHTML=strokeMarkup(at.stroke);};
- const finish=e=>{const at=e?.pointerId===undefined?fingers.lead():fingers.up(e)?.lead;if(!at)return;fingers.clear();const {id,stroke}=at;if(surface.hasPointerCapture?.(id))surface.releasePointerCapture(id);if(live)live.innerHTML='';if(stroke?.points.length){const s=state();s.strokes.push(stroke);redo=[];save(s);status('그림을 보관했어. 계속 그려도 좋아.');}};
+ const finish=e=>{const at=e?.pointerId===undefined?fingers.lead():fingers.up(e)?.lead;if(!at)return;fingers.clear();const {id,stroke}=at;if(surface.hasPointerCapture?.(id))surface.releasePointerCapture(id);if(live)live.innerHTML='';if(stroke?.points.length){const s=state();s.strokes.push(stroke);redo=[];save(s);status('');}};
  const down=e=>{if(e.button!==0)return;e.preventDefault();if(state().strokes.length>=160){status('선은 160개까지 그릴 수 있어. 더 그리려면 되돌리기로 선을 줄여 줘.');return;}fingers.down(e,{stroke:{...settings,color:settings.tool==='eraser'?'#ffffff':settings.color,points:[point(e)]}});try{surface.setPointerCapture(e.pointerId);}catch{}host.querySelector('[data-studio-empty]')?.setAttribute('hidden','');paint();};
  const move=e=>{const stroke=fingers.move(e)?.stroke;if(!stroke)return;e.preventDefault();const coalesced=e.getCoalescedEvents?.(),samples=coalesced?.length?coalesced:[e];for(const sample of samples){const p=point(sample),last=stroke.points.at(-1);if(Math.hypot(p.x-last.x,p.y-last.y)<1.5)continue;if(stroke.points.length>=248)stroke.points=stroke.points.filter((_,i)=>i%2===0);stroke.points.push(p);}paint();};
  const pickWheel=e=>{const r=wheel.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);hsv.h=(Math.atan2(x,-y)*180/Math.PI+360)%360;hsv.s=Math.min(100,Math.hypot(x,y)*100);changeColor();};
  const wheelDown=e=>{if(e.button!==0||wheelPointer!==null)return;e.preventDefault();wheelPointer=e.pointerId;try{wheel.setPointerCapture(e.pointerId);}catch{}pickWheel(e);};
  const wheelMove=e=>{if(e.pointerId===wheelPointer){e.preventDefault();pickWheel(e);}};
  const wheelEnd=e=>{if(e?.pointerId!==undefined&&e.pointerId!==wheelPointer)return;const id=wheelPointer;wheelPointer=null;if(id!==null&&wheel?.hasPointerCapture?.(id))wheel.releasePointerCapture(id);};
- const undo=()=>{const s=state();if(s.strokes.length){redo.push(s.strokes.pop());save(s);status('마지막 선을 되돌렸어.');}};
- const again=()=>{const s=state();if(redo.length){s.strokes.push(redo.pop());save(s);status('선을 다시 그렸어.');}};
+ const undo=()=>{const s=state();if(s.strokes.length){redo.push(s.strokes.pop());save(s);status('');}};
+ const again=()=>{const s=state();if(redo.length){s.strokes.push(redo.pop());save(s);status('');}};
  const click=async e=>{const b=e.target.closest('[data-studio-action]');if(!b||!host.contains(b))return;const a=b.dataset.studioAction;finish();
   if(a==='palette'){const popup=host.querySelector('#studio-color-picker'),r=b.getBoundingClientRect();if(popup){popup.style.left=Math.max(8,Math.min(r.left,window.innerWidth-288))+'px';popup.style.top=Math.max(8,Math.min(r.bottom+8,window.innerHeight-440))+'px';}}
   else if(a==='tool'){settings.tool=b.dataset.studioTool;saveTools();}
@@ -77,13 +76,15 @@ export function mountStudio(root,{getStudio,onChange,onDownload}={}){
   else if(a==='undo')undo();else if(a==='redo')again();
   else if(a==='download'){b.disabled=true;status('그림과 소개를 한 장에 담고 있어…');try{await(onDownload||downloadStudioArtwork)(state());if(!disposed)status('작품 이미지 다운로드를 시작했어!');}catch(error){if(!disposed)status('이미지를 저장하지 못했어. 잠시 뒤 다시 눌러 줘.');console.error('Studio artwork download failed',error);}finally{if(!disposed)b.disabled=false;}}controls();
  };
- const input=e=>{const field=e.target.dataset.studioField;if(field&&['title','audience','purpose','inspiration'].includes(field)){const s=state();s[field]=e.target.value;save(s);}
-  const assist=e.target.dataset.studioAssist;if(assist&&e.target.value){const s=state();s[assist]=e.target.value;const field=host.querySelector('[data-studio-field="'+assist+'"]');if(field)field.value=s[assist];save(s);status('고른 문장을 넣었어. 네 생각에 맞게 고쳐도 좋아.');}
+ const input=e=>{const field=e.target.dataset.studioField;
+  if(field==='title'||field==='purpose'){
+    const s=state();s[field]=e.target.value;onChange(s);guidance();return;
+  }
   if(e.target.matches('[data-studio-width]')){settings.width=Math.max(1,Math.min(60,Number(e.target.value)||1));saveTools();}
   if(e.target.matches('[data-studio-brightness]')){hsv.v=clamp(Number(e.target.value),100);changeColor();}
   if(e.target.matches('[data-studio-custom-color]')){settings.color=e.target.value;hsv=hexToHsv(settings.color);if(settings.tool==='eraser')settings.tool='pen';saveTools();}
  };
- const keyboard=e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.dataset.studioField&&(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey)){e.preventDefault();e.target.blur();return;}if(e.target===wheel&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft'||e.key==='ArrowRight')hsv.h=(hsv.h+(e.key==='ArrowLeft'?-3:3)+360)%360;if(e.key==='ArrowUp'||e.key==='ArrowDown')hsv.s=clamp(hsv.s+(e.key==='ArrowUp'?3:-3),100);if(e.key==='Home')hsv.s=0;if(e.key==='End')hsv.s=100;changeColor();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea,select')){e.preventDefault();finish();if(e.shiftKey)again();else undo();}};
+ const keyboard=e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.dataset.studioField&&(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey)){e.preventDefault();if(e.target.dataset.studioField==='title')host.querySelector('[data-studio-field="purpose"]')?.focus();else e.target.blur();return;}if(e.target===wheel&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft'||e.key==='ArrowRight')hsv.h=(hsv.h+(e.key==='ArrowLeft'?-3:3)+360)%360;if(e.key==='ArrowUp'||e.key==='ArrowDown')hsv.s=clamp(hsv.s+(e.key==='ArrowUp'?3:-3),100);if(e.key==='Home')hsv.s=0;if(e.key==='End')hsv.s=100;changeColor();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea,select')){e.preventDefault();finish();if(e.shiftKey)again();else undo();}};
  const resize=()=>host.querySelector('#studio-color-picker')?.hidePopover?.();
  host.addEventListener('click',click);host.addEventListener('input',input);host.addEventListener('keydown',keyboard);
  surface?.addEventListener('pointerdown',down);surface?.addEventListener('pointermove',move);surface?.addEventListener('pointerup',finish);surface?.addEventListener('pointercancel',finish);surface?.addEventListener('lostpointercapture',finish);
@@ -99,7 +100,7 @@ export function wrap(ctx,text,maxWidth){const lines=[];for(const paragraph of St
 export async function downloadStudioArtwork(value){
  const s=normalizeStudio(value);const text=[s.title,s.audience,s.purpose,s.inspiration,'동물기록 복구작전'].join(' ');if(document.fonts?.load)await Promise.all([document.fonts.load('26px "NanumSquareNeo"',text),document.fonts.load('bold 26px "NanumSquareNeo"',text)]);if(document.fonts?.ready)await document.fonts.ready;
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
- canvas.width=1440;const fields=[['누구를 위한 발명?',s.audience||'아직 적지 않았어요.'],['어떻게 사용하나요?',s.purpose||'그림에 담긴 쓰임을 상상해 보세요.'],['어디에서 아이디어를 얻었나요?',s.inspiration||'나의 상상에서 시작했어요.']];
+ canvas.width=1440;const fields=studioDetails(s);
  ctx.font='26px "NanumSquareNeo","Malgun Gothic",sans-serif';const sections=fields.map(([label,text])=>({label,lines:wrap(ctx,text,1224)}));canvas.height=1110+sections.reduce((sum,item)=>sum+88+item.lines.length*38,0);
  ctx.fillStyle='#f5f0de';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#2d5542';ctx.fillRect(0,0,1440,16);
  ctx.font='bold 22px "NanumSquareNeo","Malgun Gothic",sans-serif';ctx.fillText('동물기록 복구작전  ·  어린이 발명 전시회',64,69);

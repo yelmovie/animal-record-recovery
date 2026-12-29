@@ -304,7 +304,7 @@ test('guided invention leads to an empty creative studio, then preserves artwork
  assert.equal(a.run('step'),2);assert.equal(a.run('s.studio.strokes.length'),0);assert.match(a.app.innerHTML,/data-studio="drawing"/);
  a.run('advance()');assert.equal(a.run('step'),2);
  a.run('s.studio={...normalizeStudio(null),title:"구름 신발",strokes:[{color:"#294b3e",width:10,points:[{x:10,y:20},{x:40,y:70}]}]};advance()');
- assert.equal(a.run('step'),3);assert.match(a.app.innerHTML,/data-studio="showcase"/);assert.doesNotMatch(a.app.innerHTML,/data-action="lab-summary"/);
+ assert.equal(a.run('step'),2);assert.match(a.app.innerHTML,/data-studio-field="purpose"/);assert.doesNotMatch(a.app.innerHTML,/data-action="lab-summary"/);
  a.run('advance()');assert.equal(a.dialog.open,false);
  a.run('s.studio.audience="산책하는 친구";s.studio.purpose="발을 따뜻하게 감싸 줘";s.studio.inspiration="토끼의 털";advance()');
  assert.equal(a.dialog.open,true,'the finished request gets its own moment');assert.match(a.dialog.innerHTML,/부탁 완료!/);a.run("act('close-dialog',{dataset:{}})");assert.equal(a.dialog.open,false);
@@ -943,7 +943,7 @@ for(const three of [false,true])for(const secondMiss of [false,true]){
  });
 }
 
-test('pond film → drawing → introduction uses the visible footer all the way to the last challenge',()=>{
+test('pond film → one drawing and intro page → exhibition and final challenge',()=>{
  const a=appHarness(),tap=action=>{
    assert.ok(a.app.innerHTML.split('mission-footer').at(-1).includes('data-action="'+action+'"'),action+' is in the footer');
    a.run("act('"+action+"',{dataset:{}})");
@@ -953,17 +953,23 @@ test('pond film → drawing → introduction uses the visible footer all the way
  assert.match(a.app.innerHTML,/swimmer-web\.mp4/);
  assert.doesNotMatch(a.app.innerHTML,/class="design-options"/);
  a.run("act('swim-continue',{dataset:{}});act('close-dialog',{dataset:{}})");
- assert.match(a.app.innerHTML,/작품 소개하기/);
+ assert.match(a.app.innerHTML,/전시관에 보내기/);
+ assert.match(a.app.innerHTML,/내 발명 그리기<\/span><b>3\/3/);
+ assert.doesNotMatch(a.app.innerHTML,/작품 소개하기|studio-assist|studio-sample|studio-inspiration|studio-showcase/);
+ assert.equal((a.app.innerHTML.match(/data-studio-field="/g)||[]).length,2);
  a.run("s.studio.title='내 발명';s.studio.strokes=[{color:'#294b3e',width:10,points:[{x:10,y:30},{x:80,y:55}]}]");
  tap('advance');
- assert.match(a.app.innerHTML,/data-studio="showcase"/);
- tap('advance');assert.equal(a.run('step'),3);assert.equal(a.run('s.studioRecord'),null);
- a.run("Object.assign(s.studio,{audience:'친구',purpose:'물을 밀어요',inspiration:'오리의 발'})");
+ assert.equal(a.run('step'),2);assert.equal(a.run('s.studioRecord'),null);
+ assert.equal(a.run("s.activities.includes('5-2')"),false);
+ a.run("s.studio.purpose='오리처럼 물을 밀어요'");
  tap('advance');assert.equal(a.run('s.studioRecord.title'),'내 발명');
  assert.ok(a.run('s.completed.includes(5)'));assert.equal(a.run('commissionIndex'),2);
  assert.match(a.dialog.innerHTML,/마지막 도전 시작/);
  const kept=model.restoreExpedition(a.saved);assert.equal(kept.studioRecord.title,'내 발명');
  assert.equal(kept.studioRecord.strokes.length,1);
+ assert.equal(kept.studioRecord.purpose,'오리처럼 물을 밀어요');
+ assert.equal(kept.studioRecord.audience,'');assert.equal(kept.studioRecord.inspiration,'');
+ assert.deepEqual(kept.activities,['5-0','5-1','5-2','5-3']);
 });
 test('pond replay reopens the film on explicit request and leaves the drawing usable without another reward',()=>{
  const a=appHarness();
@@ -982,4 +988,20 @@ test('a physically working fin with an unrelated animal feature leads back to th
  assert.match(a.app.innerHTML,/class="design-options"/);assert.equal(a.run('nextWorkshopDesign()'),'feature');
  a.run("act('design-choice',{dataset:{key:'feature',value:'web'}});advance();act('swim-continue',{dataset:{}})");
  assert.equal(a.run('step'),2);assert.equal(a.dialog.open,true);
+});
+
+test('an older workshop introduction resumes in the one-page editor with its answers and art intact',()=>{
+ const saved=campaignFixture();
+ saved.step[5]=3;
+ saved.studio={title:'내 & 신발',audience:'동생',purpose:'눈에서 걸어요',inspiration:'토끼 발',strokes:[{points:[{x:30,y:55}]}]};
+ const a=appHarness({storedRecord:JSON.stringify(saved)});
+ a.run("s.adminUnlocked=true;enter(5)");
+ assert.equal(a.run('step'),2);
+ assert.match(a.app.innerHTML,/내 &amp; 신발/);assert.match(a.app.innerHTML,/눈에서 걸어요/);
+ assert.doesNotMatch(a.app.innerHTML,/data-studio-field="(audience|inspiration)"|data-studio-assist/);
+ a.run("advance()");
+ const restored=model.restoreExpedition(a.saved);
+ assert.equal(restored.studioRecord.strokes.length,1);
+ assert.equal(restored.studioRecord.audience,'동생');assert.equal(restored.studioRecord.inspiration,'토끼 발');
+ assert.equal(restored.activities.length,25);
 });
