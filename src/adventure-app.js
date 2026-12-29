@@ -533,7 +533,7 @@ function advance(fromPond=false){
   report=null;repairingWorkshop=false;zoom=false;sketching=false;activeHabitat='forest';focusMotion();render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('#main')?.focus({preventScroll:true});document.querySelector('#announcer').textContent='다음 탐구로 이어 가자!';
   if(pairDone>=0)pairReward(pairDone);
   // The film starts by itself: the tap that finished the design is the gesture that lets it play.
-  if(film){save();openConcept(film,{closeLabel:'그림 그리기로'});conceptPlayer?.play();}
+  if(film){save();openConcept(film,{afterMission:true,closeLabel:'건너뛰기 · 그림 그리기로'});}
 }
 // Pair discoveries use a brief notice, keeping the next animals immediately available.
 function pairReward(r){
@@ -637,6 +637,20 @@ function completeStage(fresh=false,finale=false){
   if(finale&&stage===5&&restoredPlaces(s).length===5){pendingRestoration=null;openStory('outro');return;}
   if(fresh)pendingRestoration=stage;
   go('reward');
+  // The workshop already showed its invention clip before drawing.
+  const clip=[null,'rabbit','sort-criteria','habitat-life','duck'][stage];
+  if(clip&&!s.adminUnlocked){
+    const place=stage;
+    openConcept(clip,{afterMission:true});
+    dialog.addEventListener('close',function afterClip(){
+      if(dialog.open){dialog.addEventListener('close',afterClip,{once:true});return;}
+      if(screen==='reward'&&stage===place)thankResident();
+    },{once:true});
+    return;
+  }
+  thankResident();
+}
+function thankResident(){
   const c=COMMISSIONS[stage-1],npc={id:c.portrait,name:c.npc,near:String(stage),after:c.thanks};
   completionRoute={stage};
   if(dialog.open)dialog.close();
@@ -682,7 +696,18 @@ function back({skipStory=false}={}){labSummary=false;stopMotion();
 }
 function settings(){modal('설정',settingsContent(s),{showClose:false});}
 // Silent clip with DOM captions; the village music stops while it is open and returns when the dialog closes.
-function openConcept(id,{broadcastEvidence=false,closeLabel}={}){if(!broadcastEvidence&&!replayUnlocked(s,id))return;const item=replayItem(id);modal(item.title,conceptView(id,{closeLabel}));conceptPlayer=createConceptPlayer(dialog.querySelector?.('.concept-player'));syncMusic();}
+function openConcept(id,{broadcastEvidence=false,afterMission=false,closeLabel='건너뛰기'}={}){
+  if(!afterMission&&!broadcastEvidence&&!replayUnlocked(s,id))return;
+  const item=replayItem(id);
+  const question=afterMission&&stage===1?'토끼는 어느 다리로 땅을 밀까?':afterMission&&stage===4?'오리의 생김새와 움직임을 연결해 봐':item.title;
+  modal(question,conceptView(id,{closeLabel}));
+  const host=dialog.querySelector?.('.concept-player');
+  conceptPlayer=createConceptPlayer(host);syncMusic();
+  if(afterMission){
+    host?.querySelector?.('video')?.addEventListener('ended',()=>{if(dialog.open&&host.isConnected)dialog.close();},{once:true});
+    conceptPlayer?.play();
+  }
+}
 function togglePreview(){
   if(studentSnapshot){s=studentSnapshot;studentSnapshot=null;forgetVisit();stage=s.stage;step=s.step[stage]||0;selectedStage=STAGES.find(t=>!restoredPlaces(s).includes(t.id)&&isStageOpen(s,t.id))?.id||STAGES.at(-1).id;navigation.reset();dialog.close();go('map');}
   else{save();studentSnapshot=JSON.parse(JSON.stringify(s));s=JSON.parse(JSON.stringify(s));s.adminUnlocked=true;render();}
@@ -844,7 +869,7 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
     case 'map-select':selectMap(Number(id));break;
     case 'quest-toggle':setQuestOpen(!questOpen);return;
     case 'locked-next':dialog.close();selectMap(Number(id));break;
-    case 'auto-run':if(autoRun){stopAuto();document.querySelector('#announcer').textContent='자동 진행을 멈췄어.';break;}
+    case 'auto-run':if(!s.showAutoRun)break;if(autoRun){stopAuto();document.querySelector('#announcer').textContent='자동 진행을 멈췄어.';break;}
       autoRun={stage,step,waiting:false,clue:null,ran:null,timer:null};feedback={good:true,text:'자동 진행 중이야. 문제는 네가 직접 풀어 줘. 아무 곳이나 누르면 멈춰.'};render();autoRun.timer=later(autoTick,700);break;
     case 'map-interact':map?.interact?.();break;
     case 'map-walk':autoEnter=false;map?.walk?.(id);break;
@@ -1124,7 +1149,7 @@ for(const name of ['pointerup','pointercancel'])document.addEventListener(name,e
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('[role=button][data-action]')){e.preventDefault();e.target.click();return;}if(dialog.open||screen!=='map'||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;if(e.key==='Escape'&&questOpen){setQuestOpen(false);document.querySelector('[data-action="quest-toggle"]')?.focus();return;}if(questOpen)return;if(e.key==='Enter'&&!e.target?.closest?.('button,a,summary')){e.preventDefault();map?.interact?.();}});
 document.addEventListener('error',e=>{if(e.target.tagName!=='IMG'||!e.target.dataset.image)return;e.target.classList.add('image-failed');if(screen==='map'&&e.target.dataset.image==='village-map'&&app.contains(e.target)){showMapFailure();return;}if(!document.querySelector('#asset-warning'))app.insertAdjacentHTML('afterbegin','<p id="asset-warning" role="status">그림을 불러오지 못했어. 연결을 확인하고 <button data-action="retry-images">그림 다시 보기</button>를 눌러 줘.</p>');},true);
 document.addEventListener('toggle',e=>{if(e.target.open&&e.target.classList?.contains('forest-extra'))clearActivityProgress();},true);
-dialog.addEventListener('close',()=>{resetNpcDialogue();conceptPlayer?.destroy();conceptPlayer=null;syncMusic();if(!questOpen)map?.resume?.();resumeActivityProgress();});
+dialog.addEventListener('close',()=>{if(dialog.open)return;resetNpcDialogue();conceptPlayer?.destroy();conceptPlayer=null;syncMusic();if(!questOpen)map?.resume?.();resumeActivityProgress();});
 // map-finale.js announces its dialog: the film there stays muted, so the finale song plays while it is open and the village theme
 // returns when it closes. After the cards, the song starts once the collection jingle has rung out; without cards the victory
 // jingle (2.4s) rings first and the song stays low under it.

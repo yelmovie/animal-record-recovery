@@ -34,7 +34,7 @@ function appHarness({fail=false,motion=false,three=false,storedRecord=null,clock
   let stored=storedRecord,warning=null,writeFailure=fail,exported=null;const music=[],ducks=[],stops=[];
   const listeners=new Map(),heading={textContent:''},status={textContent:''},announcer={textContent:''},link={href:''},quest={innerHTML:'',inert:true},travel={textContent:''};
   const app={_html:'',get innerHTML(){return this._html;},set innerHTML(v){this._html=v;warning=null;},querySelectorAll(){return [];},insertAdjacentHTML(_,text){warning={text,remove(){warning=null;}};}};
-  const dialog={open:false,innerHTML:'',classList:{add(){},remove(){}},querySelector(){return null;},showModal(){this.open=true;},close(){this.open=false;},addEventListener(){}};
+  const dialog={open:false,innerHTML:'',classList:{add(){},remove(){}},querySelector(){return null;},showModal(){this.open=true;},close(){this.open=false;const cb=this.onFilmClose;this.onFilmClose=null;cb?.();},addEventListener(name,cb,opts){if(name==='close'&&opts?.once)this.onFilmClose=cb;}};
   const slider={id:'motion-phase',value:0},motionParts={'.motion-model':{outerHTML:''},'.motion-caption':{textContent:''},'[data-action="motion-play"]':{textContent:''},'#motion-phase':slider};
   const motionHost={dataset:{motion:'rabbit'},querySelector:s=>motionParts[s],querySelectorAll:()=>[]};
   const document={activeElement:null,addEventListener(n,fn){listeners.set(n,fn);},querySelectorAll(){return [];},querySelector(selector){if(selector==='.motion-observer')return motion?motionHost:null;return {'#app':app,'#dialog':dialog,'.save-label':status,'#main':{focus(){}},'#announcer':announcer,'#design-title':heading,'#report-download':link,'#trail-world':{},'#quest-panel':quest,'#travel-text':travel}[selector]||(selector==='#storage-warning'?warning:null);}};
@@ -658,6 +658,11 @@ test('request cards grade immediately, retry immediately and progress across eve
 test('completion opens the compact NPC dialogue, stays on the reward screen, then its button shows the restoration once',()=>{
  for(const stage of [1,2,3,4,5]){
   const a=appHarness({clock:true});a.run('s='+JSON.stringify(campaignFixture())+`;s.campaign=freshCampaign(${JSON.stringify(Array.from({length:stage},(_,i)=>i+1))});stage=${stage};completeStage(true)`);
+  if(stage<5){
+    assert.match(a.dialog.innerHTML,/건너뛰기/);
+    assert.ok(a.dialog.innerHTML.includes('data-concept="'+['','rabbit','sort-criteria','habitat-life','duck'][stage]+'"'));
+    a.run("act('close-dialog',{dataset:{}})");
+  }
   assert.equal(a.dialog.open,true);assert.match(a.dialog.innerHTML,/복구 완료/);
   assert.doesNotMatch(a.dialog.innerHTML,/npc-scene-detail|편지 읽기/);
   a.flushTimers();assert.equal(a.dialog.open,false);assert.equal(a.run('screen'),'reward','the stage ends on its own reward screen');
