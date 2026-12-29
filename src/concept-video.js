@@ -7,10 +7,10 @@ import {speakLine,stopLine,voiceLinePlaying} from './popup-voice.js';
 // Entry button for an activity screen. Callers show it only after the learner made the discovery.
 export const conceptButton=(id,label='왜 그럴까? 영상으로 보기')=>replayItem(id)?btn(icon('arrow')+' '+label,'concept-open','secondary concept-entry',`data-id="${id}"`):'';
 
-export function conceptView(id){
+export function conceptView(id,{closeLabel='닫기'}={}){
  const item=replayItem(id);if(!item)return '';
  const sources=item.sources.map(([src,type])=>`<source src="${src}" type="${type}">`).join('');
- return `<div class="concept-player${item.kind==='concept'?' concept-film':''}" data-concept="${item.id}"><div class="concept-stage"><video class="concept-video" muted playsinline preload="metadata" poster="${item.poster}" aria-label="${esc(item.title)} 설명 영상${item.kind==='concept'?', 자막 포함':', 소리 없음'}">${sources}</video>${item.endFrame?`<img class="concept-end" src="${item.poster}" alt="" hidden>`:''}${btn(icon('play'),'concept-play','concept-play video-play-overlay','aria-label="개념 영상 재생"')}</div><p class="concept-caption" role="status" aria-live="polite">${esc(captionAt(item.id,0))}</p><p class="concept-status" hidden>영상을 불러오지 못해서 그림과 설명으로 보여 줄게.</p><ol class="concept-cues" hidden>${item.captions.map(([, ,text])=>`<li>${esc(text)}</li>`).join('')}</ol><div class="dialog-actions">${btn('처음부터 다시 보기','concept-replay','secondary','hidden')}${btn('닫기','close-dialog','primary')}</div></div>`;
+ return `<div class="concept-player${item.kind==='concept'?' concept-film':''}" data-concept="${item.id}"><div class="concept-stage"><video class="concept-video" muted playsinline preload="metadata" poster="${item.poster}" aria-label="${esc(item.title)} 설명 영상${item.kind==='concept'?', 자막 포함':', 소리 없음'}">${sources}</video>${item.endFrame?`<img class="concept-end" src="${item.poster}" alt="" hidden>`:''}${btn(icon('play'),'concept-play','concept-play video-play-overlay','aria-label="개념 영상 재생"')}</div><p class="concept-caption" role="status" aria-live="polite">${esc(captionAt(item.id,0))}</p><p class="concept-status" hidden>영상을 불러오지 못해서 그림과 설명으로 보여 줄게.</p><ol class="concept-cues" hidden>${item.captions.map(([, ,text])=>`<li>${esc(text)}</li>`).join('')}</ol><div class="dialog-actions">${btn('처음부터 다시 보기','concept-replay','secondary','hidden')}${btn(esc(closeLabel),'close-dialog','primary')}</div></div>`;
 }
 
 // One media clock drives the caption. No metadata in 6s falls back to the poster and captions.

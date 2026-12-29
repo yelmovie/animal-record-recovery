@@ -60,19 +60,6 @@
 #app #main .link-course-actions .btn{min-height:56px;font-size:20px}
 .link-course-note{margin:0;padding:8px 12px;border-radius:10px;background:#fff1c8;color:#6b5420;font-size:18px}
 @media (prefers-reduced-motion:reduce){#app #main .link-course-animal{animation:none}}
-/* Item 4 (2026-12-25): the pond channel test on the workshop bench (before faded on the left, after on the right) */
-.swim-test{display:grid;gap:10px}
-.swim-test h3{margin:0;font-size:22px}
-.swim-lane{position:relative;min-height:200px;aspect-ratio:16/7;border-radius:16px;overflow:hidden;border:2px solid #4a3a22;background:#bfe3ef}
-.swim-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#app #main .swim-shoe{position:absolute;bottom:14%;left:var(--at);width:clamp(110px,24%,190px);animation:link-go 1.6s ease-out}
-#app #main .swim-shoe svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 4px #0004)}
-#app #main .swim-shoe.ghost{opacity:.45;animation:none}
-#app #main .swim-shoe small{position:absolute;top:-4px;left:4px;padding:2px 8px;border-radius:999px;background:#fffbe9;color:#4a3a22;font-size:16px}
-.swim-result{margin:0;padding:8px 12px;border-radius:10px;background:#fff6dc;color:#4d4426;font-size:18px}
-.swim-actions{display:flex;justify-content:center}
-#app #main .swim-actions .btn{min-height:56px;font-size:20px}
-@media (prefers-reduced-motion:reduce){#app #main .swim-shoe{animation:none}}
 /* Item 6 (2026-12-25): a broadcast card is one run along a path; the picked path is the scene and the animal crosses or stalls */
 .cast-run{display:grid;gap:10px}
 .cast-scene{position:relative;height:clamp(96px,15vh,130px);border-radius:14px;overflow:hidden;border:2px solid #4a3a22;background:#d8ecd0}
@@ -108,9 +95,6 @@
 /* the 3D head keeps only its title: the part cards sit right under it, and the bottom guide already says what to do */
 .link-run .link-run-head p{display:none}
 @media (max-width:1100px){#app #main .link-run .link-run-head h2{display:block}}
-/* the swim lane shows the learner's own shoe drawing; the spot labels belong to the bench, not the water */
-#app #main .swim-shoe .part-spot{display:none}
-#app #main .swim-shoe .assembly{width:100%}
 /* broadcast part cards sit in one compact row: picture left of the words, so the run button stays in view */
 .cast-run{gap:6px}
 .cast-row{padding:4px 8px}
@@ -124,16 +108,6 @@
 .cast-where{position:absolute;top:6px;left:8px;padding:2px 10px;border-radius:999px;background:#fffbe9e6;color:#3b2f1c;font-size:18px}
 .cast-run:has(.retry-note) .cast-scene{height:clamp(72px,10vh,96px)}
 .cast-row .retry-note{margin-top:6px;padding:6px 10px}
-/* the swim lane shows the shoe alone on the water: no bench card, no spot guides; the title gets its own backing over the bench */
-#app #main .swim-shoe .assembly-art{background:none;border:0}
-#app #main .swim-shoe .assembly-art>path[stroke-dasharray],#app #main .swim-shoe .assembly-art>circle{display:none}
-#app #main .swim-test h3{justify-self:start;padding:4px 14px;border-radius:999px;border:2px solid #4a3a22;background:#fffbe9;color:#3b2f1c}
-/* the workshop atlas drops its pale ground by blending; a filter or opacity on the shoe would isolate it, so the
-   whole drawing multiplies onto the water (pale parts stay visible) and the earlier try fades on the drawing itself */
-#app #main .swim-shoe svg{filter:none}
-#app #main .swim-shoe>.assembly>svg.assembly-art,#app #main .swim-shoe>svg.assembly-art{mix-blend-mode:multiply}
-#app #main .swim-shoe.ghost{opacity:1}
-#app #main .swim-shoe.ghost svg.assembly-art{opacity:.45}
 .cast-where{left:auto;right:8px}
 /* the commission page lays options out at 170px or wider; the path's three part cards always share one row instead
    (long names wrap inside the card), so the run button stays in view */
@@ -161,4 +135,48 @@
  #app .link-run>.look-note .btn{margin-block:0}
  .link-run:has(>.look-note) .run-pad{display:none}
  .link-run:has(>.look-note) .link-run-help{padding-block:3px}
+}
+/* The trial replaces the two-column design bench. Reserve room for the footer and HUD. */
+#app #main.stage-5 .activity-workspace>.design-bench.pond-bench{
+  padding:calc(var(--hud-top,68px) + 6px) max(5vw,var(--stage-gutter,0px)) 94px;
+  display:grid;place-items:center;grid-template:100%/100%;container-type:size
+}
+#app #main .pond-bench>.swim-test{
+  width:min(100%,1060px,calc((100cqh - 140px)*2.1053));height:auto;max-height:100%;
+  display:grid;grid-template:auto minmax(0,1fr) auto/1fr auto;align-items:center;
+  column-gap:16px;row-gap:10px;min-width:min(520px,100%);color:#263e32
+}
+#app #main .swim-test h3{
+  grid-area:1/1/2/-1;justify-self:center;font-size:clamp(21px,3.3vh,30px);line-height:1.2;
+  margin:0;padding:6px 20px;border-radius:999px;border:2px solid #4a3a22;background:#fffbe9;color:#3b2f1c
+}
+#app #main .pond-bench .swim-lane,#app #main .swim-model{
+  position:relative;grid-area:2/1/3/-1;min-height:0;min-width:0;aspect-ratio:960/456;width:100%;max-height:100%;
+  border-radius:18px;overflow:hidden;border:2px solid #4a3a22;background:#143a34;box-shadow:0 3px 0 #553b2840
+}
+#app #main .swim-lane>:is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-width:none;max-height:none}
+#app #main .swim-film[hidden]{display:none}
+#app #main .swim-model{display:grid;place-items:center;background:#fffbecdb;height:min(42vh,370px);aspect-ratio:auto}
+#app #main .swim-model .assembly{position:relative;display:block;margin:auto;inset:auto;width:auto;height:94%;max-width:94%;aspect-ratio:320/260}
+#app #main .swim-model .assembly-art{width:100%;height:100%;background:none;border:0}
+#app #main .swim-model .part-spot,#app #main .swim-model .assembly-art>path[stroke-dasharray],#app #main .swim-model .assembly-art>circle{display:none}
+.swim-summary{padding:10px 14px;background:#fffae9ed;border-radius:12px;min-width:0}
+.swim-result{margin:0;font-size:clamp(18px,1.6vw,24px);line-height:1.36;word-break:keep-all}
+#app #main .swim-actions .btn{min-height:54px;font-size:clamp(18px,1.5vw,23px);white-space:nowrap}
+.swim-distance{display:grid;gap:4px;margin-bottom:6px}
+.swim-distance>span{display:grid;align-items:center;grid-template-columns:42px 1fr}
+.swim-distance small{font-size:16px}
+.swim-distance i{display:block;height:10px;border-radius:12px;background:linear-gradient(to right,#178381 var(--distance),#d6e7df var(--distance))}
+.swim-distance span:not(:last-child) i{opacity:.62}
+@container (max-height:395px){
+  #app #main .pond-bench>.swim-test{grid-template:auto minmax(0,1fr) auto/minmax(0,3fr) minmax(240px,2fr);width:100%;height:100%;row-gap:4px}
+  #app #main .pond-bench .swim-test h3{grid-area:1/2}
+  #app #main .pond-bench .swim-lane,#app #main .pond-bench .swim-model{grid-area:1/1/4/2;align-self:center}
+  #app #main .pond-bench .swim-summary{grid-area:2/2;align-self:center;padding:6px 10px}
+  #app #main .pond-bench .swim-actions{grid-area:3/2;justify-self:center}
+  #app #main .pond-bench .swim-result{font-size:17px}
+}
+@media (orientation:portrait){
+  #app #main .pond-bench>.swim-test{grid-template:auto auto auto auto/minmax(0,1fr)}
+  #app #main .swim-actions{justify-self:center}
 }

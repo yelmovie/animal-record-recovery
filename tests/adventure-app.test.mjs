@@ -942,3 +942,44 @@ for(const three of [false,true])for(const secondMiss of [false,true]){
   assert.equal(a.run('step'),1);
  });
 }
+
+test('pond film → drawing → introduction uses the visible footer all the way to the last challenge',()=>{
+ const a=appHarness(),tap=action=>{
+   assert.ok(a.app.innerHTML.split('mission-footer').at(-1).includes('data-action="'+action+'"'),action+' is in the footer');
+   a.run("act('"+action+"',{dataset:{}})");
+ };
+ a.run("s.adminUnlocked=true;enter(5);Object.assign(s.designs[0],{feature:'web',structure:'wide',spot:'toe',name:'물살 신발'})");
+ tap('advance');
+ assert.match(a.app.innerHTML,/swimmer-web\.mp4/);
+ assert.doesNotMatch(a.app.innerHTML,/class="design-options"/);
+ a.run("act('swim-continue',{dataset:{}});act('close-dialog',{dataset:{}})");
+ assert.match(a.app.innerHTML,/작품 소개하기/);
+ a.run("s.studio.title='내 발명';s.studio.strokes=[{color:'#294b3e',width:10,points:[{x:10,y:30},{x:80,y:55}]}]");
+ tap('advance');
+ assert.match(a.app.innerHTML,/data-studio="showcase"/);
+ tap('advance');assert.equal(a.run('step'),3);assert.equal(a.run('s.studioRecord'),null);
+ a.run("Object.assign(s.studio,{audience:'친구',purpose:'물을 밀어요',inspiration:'오리의 발'})");
+ tap('advance');assert.equal(a.run('s.studioRecord.title'),'내 발명');
+ assert.ok(a.run('s.completed.includes(5)'));assert.equal(a.run('commissionIndex'),2);
+ assert.match(a.dialog.innerHTML,/마지막 도전 시작/);
+ const kept=model.restoreExpedition(a.saved);assert.equal(kept.studioRecord.title,'내 발명');
+ assert.equal(kept.studioRecord.strokes.length,1);
+});
+test('pond replay reopens the film on explicit request and leaves the drawing usable without another reward',()=>{
+ const a=appHarness();
+ a.run("s.adminUnlocked=true;enter(5);Object.assign(s.designs[0],{feature:'web',structure:'wide',spot:'toe',name:'물살 신발'});advance();act('swim-continue',{dataset:{}});act('close-dialog',{dataset:{}});go('map');enter(5,true);advance()");
+ assert.match(a.app.innerHTML,/보관된 작품/);
+ a.run("act('swim-continue',{dataset:{}})");
+ assert.ok(a.dialog.open);assert.match(a.dialog.innerHTML,/그림 그리기로/);
+ assert.match(a.app.innerHTML.split('mission-footer').at(-1),/data-action="advance"/);
+ assert.equal(a.run("s.activities.filter(id=>id.startsWith('5-')).length"),2);
+});
+test('a physically working fin with an unrelated animal feature leads back to the feature picker',()=>{
+ const a=appHarness();
+ a.run("s.adminUnlocked=true;enter(5);Object.assign(s.designs[0],{feature:'fur',structure:'wide',spot:'toe',name:'물살 신발'});advance()");
+ assert.match(a.app.innerHTML,/특징 다시 고르기/);assert.doesNotMatch(a.app.innerHTML,/swim-continue/);
+ a.run("act('swim-retry',{dataset:{}})");
+ assert.match(a.app.innerHTML,/class="design-options"/);assert.equal(a.run('nextWorkshopDesign()'),'feature');
+ a.run("act('design-choice',{dataset:{key:'feature',value:'web'}});advance();act('swim-continue',{dataset:{}})");
+ assert.equal(a.run('step'),2);assert.equal(a.dialog.open,true);
+});

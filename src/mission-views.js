@@ -169,11 +169,35 @@ const partTip=(d,v)=>{const held=v.picked?.ref?.startsWith('part-')?PART_NAMES[v
  return d.structure&&d.spot?'붙였어! 옮기려면 부품을 누른 뒤 다른 자리를, 떼려면 부품 상자를 눌러. 끌어 놓아도 돼.':'부품을 누른 뒤 붙일 자리 이름을 눌러 봐. 끌어 놓아도 돼. 그림 위에 놓으면 가까운 자리에 붙어.';};
 // The three things step 0 needs, so a blocked ‘다음으로’ is never a mystery.
 const designChecklist=(d,v)=>'<ol class="design-checklist" aria-label="설계 준비">'+[['특징 선택',!!d.feature,'design:feature'],['부품 배치',!!(d.structure&&d.spot),'design:part']].map(([label,ok,key],i)=>'<li class="'+(ok?'done ':'')+miss(v,key)+'">'+(ok?icon('check'):'<b>'+(i+1)+'</b>')+label+'<span class="sr-only">'+(ok?' 완료':' 아직')+'</span></li>').join('')+'</ol>';
-// Item 4 (2026-12-25): the pond channel judges the shoe on the bench, in place of the sentence check (no new screen).
-// Before on the left (faded), after on the right; the reason is the water's, never the answer.
-function swimTestView(d,t){const at=x=>(4+x*72).toFixed(1)+'%',shoe=assemblyView(d,{},false).replace(' id="sketch-lines"','');
-  return '<section class="swim-test" aria-labelledby="swim-title"><h3 id="swim-title">연못 물길 시험</h3><div class="swim-lane"><img class="swim-bg" src="'+pondChannel+'" alt="연못 물길">'+(t.prev!=null&&t.prev!==t.share?'<span class="swim-shoe ghost" style="--at:'+at(t.prev)+'"><small>전</small>'+shoe+'</span>':'')+'<span class="swim-shoe '+(t.crossed?'':'slow')+'" style="--at:'+at(t.share)+'">'+(t.prev!=null?'<small>후</small>':'')+shoe+'</span></div><p class="swim-result" role="status">'+(t.crossed?icon('check')+' 끝까지 힘차게 나아갔어!':'조금 가다 멈췄어. '+esc(t.why))+'</p><div class="swim-actions">'+(t.crossed?btn('원리 영상 보기 '+icon('arrow'),'swim-continue','primary'):btn('돌아가서 부품 바꾸기','swim-retry','primary'))+'</div></section>';}
+// A working fin and a matching observation are separate checks. Keep the chosen
+// part on the bench when it does not work, without showing a successful swim.
+const swimmer=new URL('../assets/videos/motion/swimmer-web.mp4',import.meta.url).href;
+const swimPoster=new URL('../assets/videos/motion/swimmer.webp',import.meta.url).href;
+function swimTestView(d,t,archived){
+  const needsFeature=t.crossed&&!testDesign(d).feature;
+  const passed=t.crossed&&!needsFeature;
+  const motion=t.crossed
+    ?`<div class="swim-lane">
+       <img src="${swimPoster}" alt="" aria-hidden="true">
+       <video class="swim-film" src="${swimmer}" poster="${swimPoster}" muted playsinline controls preload="metadata"
+          aria-label="양발에 오리발을 신은 사람이 다리를 번갈아 차며 앞으로 헤엄치는 모습"></video>
+     </div>`
+    :`<div class="swim-model">${assemblyView(d,{},false)}</div>`;
+  const compare=t.prev!=null&&t.prev!==t.share;
+  const mark=(label,share)=>`<span><small>${label}</small><i style="--distance:${share*100}%"></i></span>`;
+  const progress=compare||!t.crossed?`<div class="swim-distance" aria-label="모형이 나아간 거리">${compare?mark('전',t.prev):''}${mark(compare?'후':'이번',t.share)}</div>`:'';
+  const result=passed?icon('check')+' 끝까지 힘차게 나아갔어!':needsFeature?'신발은 잘 작동해. 어떤 동물의 특징을 빌렸는지 다시 살펴볼까?':'조금 가다 멈췄어. '+esc(t.why);
+  const next=passed?btn('원리 영상 보기 '+icon('arrow'),'swim-continue','primary'):btn(needsFeature?'특징 다시 고르기':'돌아가서 부품 바꾸기','swim-retry','primary');
+  return `<div class="design-bench pond-bench"><section class="swim-test" aria-labelledby="swim-title">
+    <h3 id="swim-title">연못 물길 시험</h3>
+    ${archived?'<span class="sr-only">보관된 작품 · 복습 초안</span>':''}
+    ${motion}
+    <div class="swim-summary">${progress}<p class="swim-result" role="status">${result}</p></div>
+    <div class="swim-actions">${next}</div>
+  </section></div>`;
+}
 function designView(s,v){const r=v.round,d=s.designs[r],p=PROBLEMS[d.problem],previous=r?(s.records.designs[0]||s.designs[0]).problem:s.records.designs[1]?.problem,left=STRUCTURES.map(x=>x[0]).filter(k=>k!==d.structure);
- if(v.step%2===0)return '<div class="design-bench"><h2 id="design-title">'+esc(d.name||p?.product||'새 발명')+'</h2><div class="bench-status">'+designChecklist(d,v)+'<span class="work-status">'+(s.designArchive?.[r]?.[d.problem]?'보관된 작품 · 복습 초안':'초안 · 완성하면 보관돼')+'</span></div>'+(v.swimTest?.open?swimTestView(d,v.swimTest):assemblyView(d,v)+'<div class="sketch-actions">'+btn(v.sketching?'그리기 끄기':'아이디어 그리기','sketch-toggle',v.sketching?'selected':'quiet')+btn('선 지우기','sketch-undo','quiet')+'</div>')+'</div><div class="design-options"><section class="'+miss(v,'design:problem')+'"><h2>① 해결할 문제</h2><div class="problem-options">'+Object.entries(PROBLEMS).filter(([id])=>r?id!==previous:id==='swim').map(([id,p])=>choice(p.name,'design-problem',id,d.problem===id)).join('')+'</div><div class="design-name '+miss(v,'design:name')+'"><label for="invention-name">발명품 이름 <span class="name-input-badge">직접 입력</span></label><input id="invention-name" maxlength="24" value="'+esc(d.name)+'" placeholder="예: '+esc(({swim:'물살 쌩쌩 오리발',protect:'튼튼 거북 안전모',warm:'포근포근 털 외투'})[d.problem]||'나만의 발명품')+'" aria-describedby="invention-name-help" autocomplete="off"><p id="invention-name-help" class="name-input-help">'+(d.name.trim()?'이름은 자유롭게 바꿀 수 있어. 이 칸을 눌러 고쳐 봐.':'회색 글씨는 예시야. 원하는 이름을 직접 써 줘.')+'</p></div></section><section class="'+miss(v,'design:feature')+' '+miss(v,'design:source')+'"><h2>② 빌릴 동물의 특징</h2>'+sourceView(d)+'<div class="design-choices">'+FEATURES.map(([value,label])=>choice(label,'design-choice',value,d.feature===value,'data-key="feature"')).join('')+'</div></section><section class="'+miss(v,'design:part')+'"><h2>③ 부품을 '+(PRODUCTS[d.problem]?.base||'제품')+'에 붙여 봐</h2>'+dropZone('design-part','data-key="pool"','<div class="card-pool part-pool">'+left.map(k=>partCard(k,v)).join('')+'</div>','card-tray part-tray','부품 상자')+'<p class="part-tip" role="status">'+partTip(d,v)+'</p></section></div>';
+ if(v.step===0&&v.swimTest?.open)return swimTestView(d,v.swimTest,!!s.designArchive?.[r]?.[d.problem]);
+ if(v.step%2===0)return '<div class="design-bench"><h2 id="design-title">'+esc(d.name||p?.product||'새 발명')+'</h2><div class="bench-status">'+designChecklist(d,v)+'<span class="work-status">'+(s.designArchive?.[r]?.[d.problem]?'보관된 작품 · 복습 초안':'초안 · 완성하면 보관돼')+'</span></div>'+(assemblyView(d,v)+'<div class="sketch-actions">'+btn(v.sketching?'그리기 끄기':'아이디어 그리기','sketch-toggle',v.sketching?'selected':'quiet')+btn('선 지우기','sketch-undo','quiet')+'</div>')+'</div><div class="design-options"><section class="'+miss(v,'design:problem')+'"><h2>① 해결할 문제</h2><div class="problem-options">'+Object.entries(PROBLEMS).filter(([id])=>r?id!==previous:id==='swim').map(([id,p])=>choice(p.name,'design-problem',id,d.problem===id)).join('')+'</div><div class="design-name '+miss(v,'design:name')+'"><label for="invention-name">발명품 이름 <span class="name-input-badge">직접 입력</span></label><input id="invention-name" maxlength="24" value="'+esc(d.name)+'" placeholder="예: '+esc(({swim:'물살 쌩쌩 오리발',protect:'튼튼 거북 안전모',warm:'포근포근 털 외투'})[d.problem]||'나만의 발명품')+'" aria-describedby="invention-name-help" autocomplete="off"><p id="invention-name-help" class="name-input-help">'+(d.name.trim()?'이름은 자유롭게 바꿀 수 있어. 이 칸을 눌러 고쳐 봐.':'회색 글씨는 예시야. 원하는 이름을 직접 써 줘.')+'</p></div></section><section class="'+miss(v,'design:feature')+' '+miss(v,'design:source')+'"><h2>② 빌릴 동물의 특징</h2>'+sourceView(d)+'<div class="design-choices">'+FEATURES.map(([value,label])=>choice(label,'design-choice',value,d.feature===value,'data-key="feature"')).join('')+'</div></section><section class="'+miss(v,'design:part')+'"><h2>③ 부품을 '+(PRODUCTS[d.problem]?.base||'제품')+'에 붙여 봐</h2>'+dropZone('design-part','data-key="pool"','<div class="card-pool part-pool">'+left.map(k=>partCard(k,v)).join('')+'</div>','card-tray part-tray','부품 상자')+'<p class="part-tip" role="status">'+partTip(d,v)+'</p></section></div>';
  return '';
 }

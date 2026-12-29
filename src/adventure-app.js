@@ -127,7 +127,7 @@ const workshopTargets={
   continue:['.mission-footer [data-action="advance"]']
 };
 function syncWorkshopCue(){
-  if(screen!=='mission'||stage!==5||step!==0)return;
+  if(screen!=='mission'||stage!==5||step!==0||swimTest?.open)return;
   const main=app.querySelector?.('.mission-page.stage-5');
   if(!main)return;
   const d=s.designs[0];
@@ -185,6 +185,7 @@ function render(){
   unmountBroadcast?.();unmountBroadcast=null;
   unmountFlashlight?.();unmountFlashlight=null;
   unmountStudio?.();unmountStudio=null;
+  if(screen!=='mission'||stage!==5)swimTest=null;
   if(screen==='mission'&&stage===5&&step===1){step=claimTask(s,5,1).ok?2:0;s.step[5]=step;repairingWorkshop=step===0;}
   if(screen==='mission'&&stage===5&&step>=2&&!s.studio)s.studio=normalizeStudio(null);
   if(screen==='mission'&&stage===3&&step===4)relay??={section:relayNext(s),phase:'pick',animal:'',note:'',wrong:'',hint:false,token:0,used:{}};else relay=null;
@@ -206,6 +207,17 @@ function render(){
   const flashed=restoredFlash;app.innerHTML=header(s,{...view(),rewardSlots:screen==='map'?rewardSlotsHtml(s.mapEncounters):''})+page(s,view());restoredFlash=null;
   if(screen==='ending'){const paper=document.querySelector('.cert-paper');if(paper)mountCertificateWax(paper,{label:'자연 기록\n연구원 인증',onImpact:()=>playSound(s.soundEnabled,'encounter-heavy')});}
   setupPanels();syncWorkshopCue();
+  const swimVideo=app.querySelector?.('.swim-film');
+  if(swimVideo){
+    // The poster and the next button remain usable even offline or when playback is blocked.
+    const showPoster=()=>{swimVideo.hidden=true;};
+    swimVideo.addEventListener('error',showPoster,{once:true});
+    if(swimVideo.error)showPoster();
+    else if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      swimVideo.muted=true;
+      swimVideo.play()?.catch(()=>{ /* Native controls let the learner start playback. */ });
+    }
+  }
   for(const actor of app.querySelectorAll('.cast-animal.at-end,.link-course-animal.go'))mountCrossing(actor);
   unmountBroadcast=mountBroadcastAudio(app,{dialog,enabled:voiceOn,volume:voiceVolume,duck:()=>duckMusic('broadcast'),onStart:()=>{clearActivityProgress();resetNpcDialogue();stopMotion();map?.pause?.();},onFinish:()=>{
     const card=screen==='commission'?requestCards(s,stage,requestParts(stage,commissionIndex))[requestCard]:null;if(card?.kind==='broadcast')heardBroadcasts.add(broadcastKey(card));
@@ -468,18 +480,28 @@ function reviewOpen(id,index){
   if(!isStageOpen(s,id)||!STAGES[id-1]?.tasks[index]||(index>0&&!s.activities.includes(`${id}-${index-1}`)))return;
   dialog.close();stage=id;step=index;selectedStage=id;focusIndex=0;focusForestObservation();clueIndex=0;zoom=false;sketching=false;activeHabitat='forest';focusMotion();go('mission');
 }
-function advance(){
+function advance(fromPond=false){
   if(screen!=='mission')return;
   if(firstSortHolds()){render();return;}
   stopMotion();
   const result=claimTask(s,stage,step);if(!result.ok){const m=isStageOpen(s,stage)?taskMistake(s,stage,step):null;if(stage===4&&step%2===0&&m?.wrong?.some(k=>k.startsWith('case:')))panelPages.set(panelKey('.case-activity'),m.wrong.includes('case:candidate')?0:1);return say(m?.text||taskHint(stage,step),false,m?.wrong);}
   let film=null;
   if(stage===5&&step===0){
-    // The pond channel stands where the sentence check stood: one swim per new design, then the learner goes on or back.
-    const d=s.designs[0];if(d.problem==='swim'&&!(swimTest?.key===swimKey(d)&&swimTest.go)){if(swimTest?.key!==swimKey(d))swimTest={...swimTrial(d),key:swimKey(d),prev:swimTest?.share??null,open:true,go:false};else swimTest.open=true;feedback=null;save();render();return;}
+    const d=s.designs[0];
+    if(d.problem==='swim'){
+      const key=swimKey(d);
+      if(swimTest?.key!==key)swimTest={...swimTrial(d),key,prev:swimTest?.share??null,open:false,go:false};
+      if(fromPond===true&&swimTest.open&&swimTest.crossed&&testDesign(d).passed){
+        // Close the trial before mounting either studio step, including on a replay.
+        swimTest.open=false;swimTest.go=true;
+      }else if(!swimTest.go){
+        swimTest.open=true;feedback=null;picked=null;render();
+        document.querySelector('#announcer').textContent='연못 물길 시험';return;
+      }
+    }
     const seen=claimTask(s,5,1);
     if(!seen.ok){repairingWorkshop=true;save();const m=taskMistake(s,5,1);say(m?.text||'설계를 다시 살펴봐.',false,m?.wrong);progressWorkshopDesign();return;}
-    step=1;if(seen.fresh)film=LAB_CONCEPT[s.designs[0].problem];
+    step=1;if(seen.fresh||fromPond===true)film=LAB_CONCEPT[s.designs[0].problem];
   }
   playSound(s.soundEnabled,true);
   if(step===STAGES[stage-1].tasks.length-1){
@@ -494,7 +516,7 @@ function advance(){
   report=null;repairingWorkshop=false;zoom=false;sketching=false;activeHabitat='forest';focusMotion();render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('#main')?.focus({preventScroll:true});document.querySelector('#announcer').textContent='다음 탐구로 이어 가자!';
   if(pairDone>=0)pairReward(pairDone);
   // The film starts by itself: the tap that finished the design is the gesture that lets it play.
-  if(film){save();openConcept(film);conceptPlayer?.play();}
+  if(film){save();openConcept(film,{closeLabel:'그림 그리기로'});conceptPlayer?.play();}
 }
 // Pair discoveries use a brief notice, keeping the next animals immediately available.
 function pairReward(r){
@@ -643,7 +665,7 @@ function back({skipStory=false}={}){labSummary=false;stopMotion();
 }
 function settings(){modal('설정',settingsContent(s),{showClose:false});}
 // Silent clip with DOM captions; the village music stops while it is open and returns when the dialog closes.
-function openConcept(id,{broadcastEvidence=false}={}){if(!broadcastEvidence&&!replayUnlocked(s,id))return;const item=replayItem(id);modal(item.title,conceptView(id));conceptPlayer=createConceptPlayer(dialog.querySelector?.('.concept-player'));syncMusic();}
+function openConcept(id,{broadcastEvidence=false,closeLabel}={}){if(!broadcastEvidence&&!replayUnlocked(s,id))return;const item=replayItem(id);modal(item.title,conceptView(id,{closeLabel}));conceptPlayer=createConceptPlayer(dialog.querySelector?.('.concept-player'));syncMusic();}
 function togglePreview(){
   if(studentSnapshot){s=studentSnapshot;studentSnapshot=null;forgetVisit();stage=s.stage;step=s.step[stage]||0;selectedStage=STAGES.find(t=>!restoredPlaces(s).includes(t.id)&&isStageOpen(s,t.id))?.id||STAGES.at(-1).id;navigation.reset();dialog.close();go('map');}
   else{save();studentSnapshot=JSON.parse(JSON.stringify(s));s=JSON.parse(JSON.stringify(s));s.adminUnlocked=true;render();}
@@ -929,8 +951,13 @@ function act(action,el){const id=el.dataset.id,value=el.dataset.value,key=el.dat
       const [place,body,life]=card.rows,known=explorationAnswers(s,stage,card.part),draft=requestDraft(s,stage,card.part),where=known[place.key]||cast.place||draft.answers[place.key],move=pairedOptions(body,life).find(([p])=>p[0]===cast.part)?.[1][0];if(!where||!move)break;
       if(!Object.hasOwn(known,place.key))chooseCommission(s,stage,card.part,place.key,where);chooseCommission(s,stage,card.part,body.key,cast.part);chooseCommission(s,stage,card.part,life.key,move);
       cast={...cast,place:where,ran:true,ok:where===place.answer&&cast.part===body.answer};feedback=null;render();progressRequest();break;}
-    case 'swim-continue':if(screen==='mission'&&stage===5&&step===0&&swimTest?.crossed){swimTest.go=true;advance();}break;
-    case 'swim-retry':if(screen==='mission'&&stage===5&&step===0&&swimTest){swimTest.open=false;repairingWorkshop=true;say(swimTest.why||'부품을 다시 살펴봐.',false,['design:part']);}break;
+    case 'swim-continue':if(screen==='mission'&&stage===5&&step===0&&swimTest?.open&&swimTest.crossed)advance(true);break;
+    case 'swim-retry':if(screen==='mission'&&stage===5&&step===0&&swimTest?.open){
+      swimTest.open=false;repairingWorkshop=true;
+      const feature=swimTest.crossed;
+      say(feature?'발로 물을 밀 때 쓰는 동물의 특징을 다시 골라 봐.':swimTest.why||'부품을 다시 살펴봐.',false,[feature?'design:feature':'design:part']);
+      progressWorkshopDesign();
+    }break;
     case 'link-part':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||lockedKind()==='link'||linkDone(id,s.links[id])||!partOptions(id).some(o=>o.value===value))break;s.links[id].body=value;linkTry=null;feedback=null;render();break;}
     case 'link-try':{const id=linkAnimal(step),held=s.links[id]?.body;if(screen!=='mission'||stage!==3||(step!==2&&step!==3)||!held||linkDone(id,s.links[id]))break;const r=tryCourse(id,held);linkTry={id,part:held,...r};if(r.crossed)crossLink(id);else{lockChoices('link',['link-look'],['video'],dropPart);feedback=null;render();focusLook();}break;}
     case 'link-look':{const id=linkAnimal(step);if(screen!=='mission'||stage!==3||(step!==2&&step!==3))break;lookAgain('link-look','video');const name=ANIMALS[id].name;modal(`${name} 영상 다시 보기`,`<figure class="look-again-video"><video src="${motionVideoURL(id)}" poster="${motionVideoURL(id,'webp')}" muted playsinline autoplay loop controls aria-label="${name} 관찰 영상"></video><figcaption>${withParticle(name,'이/가')} 어느 몸 부분으로 움직이는지 봐.</figcaption></figure><div class="dialog-actions">${btn('다시 고르기','close-dialog','primary','autofocus')}</div>`);break;}

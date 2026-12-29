@@ -31,8 +31,12 @@ export function mountStudio(root,{getStudio,onChange,onDownload}={}){
       target.insertAdjacentHTML('afterbegin',workshopArrow());
     }
   }
+  const go=footer?.querySelector('[data-action="advance"]');
+  go?.classList.toggle('action-cue',next==='continue');
   const message=showcase?studioIntroGuidance(next):{draw:'도화지에 내 발명을 그려 봐.',title:'그림에 어울리는 이름을 적어 줘.',continue:'준비되면 아래 ‘작품 소개하기’를 눌러 줘.'}[next];
   if(hint&&hint.textContent!==message)hint.textContent=message;
+  const prompt=footer?.querySelector('.mission-now');
+  if(prompt&&prompt.textContent!==message)prompt.textContent=message;
  };
  const refresh=()=>{const s=state(),preview=host.querySelector('[data-studio-preview]');if(preview)preview.innerHTML=studioArtwork(s);const empty=host.querySelector('[data-studio-empty]');if(empty)empty.hidden=studioDrawingNext(s)!=='draw';const title=host.querySelector('[data-studio-title]');if(title)title.textContent=s.title||'아직 이름 없는 발명';const purpose=host.querySelector('[data-studio-purpose]');if(purpose)purpose.textContent=s.purpose||'어떻게 쓰는지 소개해 줘.';buttons();guidance();};
  const save=next=>{onChange(normalizeStudio(next));refresh();};
