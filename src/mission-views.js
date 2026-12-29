@@ -8,6 +8,7 @@ import {assetURL,workshopSprite,swimArtwork} from './assets.js';
 import {studioView} from './studio-views.js';
 import {conceptButton} from './concept-video.js';
 import {activityUnlocked} from './concepts.js';
+import {motionStrip} from './animal-motion.js';
 import {COURSE,partOptions,partPower,linkDone,stuckReason,bodyPartCard} from './link-course.js';
 import {relayView} from './relay-views.js';
 
@@ -134,8 +135,8 @@ const pondChannel=new URL('../assets/adventure/pond-channel.webp',import.meta.ur
 function linkHead(s,id,v){const held=s.links[id].body,name=ANIMALS[id].name;
   const lock=v.locked?.kind==='link',parts=shuffled('link-part:'+id,partOptions(id)).map(o=>choice(bodyPartCard(id,o.value,o.label),'link-part',o.value,held===o.value,lock?'disabled':'',held===o.value&&partPower(id,o.value)<1?miss(v,'link:body'):'')).join('');
   return `<div class="link-run-head">${animal(id)}<div><span class="overline">${COURSE[id].place}</span><h2>${name}의 생활 길</h2>${lock?'':`<p>${withParticle(name,'이/가')} 움직일 때 쓰는 몸 부분을 골라 들어.</p>`}</div></div><div class="link-parts" role="group" aria-label="${name}이 쓸 몸 부분">${parts}</div>${lock?lookNote(`${withParticle(name,'이/가')} 움직이는 영상을 다시 보면 몸 부분을 바꿀 수 있어.`,btn(icon('play')+' 영상 다시 보기','link-look','secondary look-btn')):''}`;}
-function linkView(s,id,v){const done=s.activities.includes(`3-${v.step}`)||linkDone(id,s.links[id]),held=s.links[id].body,t=v.linkTry?.id===id&&v.linkTry.part===held?v.linkTry:null,share=done?1:t?t.share:0;
-  const pic=`<div class="link-course-pic ${id}"><img class="link-course-bg" src="${id==='frog'?pondChannel:relayPic('backdrop-coast')}" alt="${COURSE[id].place}"><span class="link-course-animal ${t&&!t.crossed?'stuck':''}" style="--at:${(4+share*76).toFixed(1)}%">${animal(id)}</span></div>`;
+function linkView(s,id,v){const done=s.activities.includes(`3-${v.step}`)||linkDone(id,s.links[id]),held=s.links[id].body,t=v.linkTry?.id===id&&v.linkTry.part===held?v.linkTry:null,phase=done?(t?.crossed?'at-end go':'at-end'):t?'stuck':'';
+  const pic=`<div class="link-course-pic ${id}"><img class="link-course-bg" src="${id==='frog'?pondChannel:relayPic('backdrop-coast')}" alt="${COURSE[id].place}"><span class="link-course-animal ${phase}" data-animal="${id}">${motionStrip(id,esc(ANIMALS[id].name))}</span></div>`;
   const note=done?`<p class="connection-sentence done">${icon('check')} ${LINKS[id].sentence}</p>`:t&&!t.crossed?`<p class="link-course-note" role="status">${esc(stuckReason(id,held))}</p>`:'';
   return `<div class="link-activity link-course">${linkHead(s,id,v)}${pic}<div class="link-course-actions">${btn(COURSE[id].verb+' '+icon('arrow'),'link-try','primary',!held||done?'disabled':'')}</div>${note}</div>`;}
 function linkRunView(s,id,v){const done=s.activities.includes(`3-${v.step}`)||linkDone(id,s.links[id]),held=s.links[id].body,name=ANIMALS[id].name;

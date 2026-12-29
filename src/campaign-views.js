@@ -4,6 +4,7 @@ import {COMMISSIONS,SORT_KEYS,RETEST,commission,campaignDraft,campaignDone,campa
 import {STAGES,ANIMALS,OBSERVATIONS,CRITERIA,HABITATS,DISCOVERIES,reportDesigns,PROBLEMS,isStageOpen,rowFirstTries,FIRST_SORT,FIRST_SORT_ANIMALS,firstSortDone} from './expedition.js';
 import {animal,art,mori,icon,btn,choice,workshopArrow,esc,villageURL,withParticle} from './presentation.js';
 import {experimentDiagram} from './inquiry-views.js';
+import {motionStrip} from './animal-motion.js';
 import {bodyPartCard} from './link-course.js';
 import {studioArtwork} from './studio-views.js';
 import {conceptButton} from './concept-video.js';
@@ -114,8 +115,11 @@ function cardName(s,stage,cards,c){const same=cards.filter(x=>x.part===c.part);i
 // the 사는 곳 answer, the body part picked gives 움직이는 방법 through the existing pairing, so one run answers the three
 // rows; scoring stays the rows' own. Scenes are the habitat and dome pictures, not the relay's paths.
 const castPic=name=>new URL(`../assets/relay/${name}.webp`,import.meta.url).href;
-// A duck on water swims in the relay's swim strip (four frames, paddling while it moves) instead of standing.
-const castAnimal=(id,where)=>id==='duck'&&['pond','sea'].includes(where)?`<span class="cast-swim" role="img" aria-label="${esc(ANIMALS[id].name)}" style="--sheet:url('${castPic('sprite-duck')}')"></span>`:animal(id);
+function castAnimal(id,where){
+ const shadow=id==='rabbit'&&where==='forest'?'<span class="paw-shadow"></span>':'';
+ const ripple=id==='duck'&&where==='pond'?'<span class="paddle-wake"></span>':'';
+ return shadow+motionStrip(id,esc(ANIMALS[id].name))+ripple;
+}
 const CAST_SCENES={forest:()=>`<img src="${castPic('backdrop-forest')}" alt="숲과 들">`,pond:()=>`<img src="${new URL('../assets/adventure/pond-channel.webp',import.meta.url).href}" alt="연못과 물가" style="object-position:center 40%">`,sea:()=>`<img src="${new URL('../assets/adventure/sea-under.webp',import.meta.url).href}" alt="바닷물 속">`,flowers:()=>`<img src="${castPic('backdrop-pond')}" alt="꽃이 핀 풀밭">`,ice:()=>`<img src="${motionVideoURL('penguin','webp')}" alt="얼음과 차가운 바다">`,dry:()=>`<img src="${motionVideoURL('camel','webp')}" alt="건조한 모래땅">`};
 function broadcastCast(c,d,v,known,linked,retry,finished){
  const [place,body]=c.rows,name=ANIMALS[c.animal].name,mine=v.cast?.animal===c.animal?v.cast:{};
@@ -123,7 +127,7 @@ function broadcastCast(c,d,v,known,linked,retry,finished){
  const where=linked?known[place.key]:mine.place||d.answers[place.key]||'',part=mine.part||d.answers[body.key]||'',ran=Boolean(mine.ran),scene=CAST_SCENES[where];
  const placeRetry=retry===place,partRetry=retry&&retry!==place;
  // A finished card keeps only the crossed path, so the broadcast buttons below stay in view.
- if(finished)return `<div class="cast-run">${scene?`<div class="cast-scene">${scene()}<span class="cast-animal at-end ${mine.ran&&mine.ok?'go':''}" data-animal="${c.animal}">${castAnimal(c.animal,where)}</span></div>`:''}</div>`;
+ if(finished)return `<div class="cast-run">${scene?`<div class="cast-scene">${scene()}<span class="cast-animal at-end ${mine.ran&&mine.ok?'go':''}" data-animal="${c.animal}">${castAnimal(c.animal,where)}</span><button type="button" class="cast-replay" aria-label="${esc(name)} 움직임 다시 보기" hidden>${icon("play")} 다시 보기</button></div>`:''}</div>`;
  const found=linked?`<b>발견한 곳</b> · ${esc(place.options.find(o=>o[0]===where)?.[1]||'')}`:'';
  // A found place rides on the path picture as a tag, so a hint under the part row still leaves the run button in view.
  return `<div class="cast-run">${where&&scene?`<div class="cast-scene">${scene()}${found?`<span class="cast-where">${found}</span>`:''}<span class="cast-animal ${ran?(mine.ok?'go':'stuck'):''}" data-animal="${c.animal}">${castAnimal(c.animal,where)}</span></div>`:''}

@@ -1,5 +1,6 @@
 import {saveCertificatePng} from './certificate-png.js';
 import {mountCertificateWax} from './certificate-wax.js';
+import {mountCrossing,CROSS_MS} from './animal-motion.js';
 import {mountBroadcastAudio} from './broadcast-audio.js';
 import {researchDiaryView} from './research-report.js';
 import {createRecordStorage,storageMessage} from './record-storage.js';
@@ -205,6 +206,7 @@ function render(){
   const flashed=restoredFlash;app.innerHTML=header(s,{...view(),rewardSlots:screen==='map'?rewardSlotsHtml(s.mapEncounters):''})+page(s,view());restoredFlash=null;
   if(screen==='ending'){const paper=document.querySelector('.cert-paper');if(paper)mountCertificateWax(paper,{label:'자연 기록\n연구원 인증',onImpact:()=>playSound(s.soundEnabled,'encounter-heavy')});}
   setupPanels();syncWorkshopCue();
+  for(const actor of app.querySelectorAll('.cast-animal.at-end,.link-course-animal.go'))mountCrossing(actor);
   unmountBroadcast=mountBroadcastAudio(app,{dialog,enabled:voiceOn,volume:voiceVolume,duck:()=>duckMusic('broadcast'),onStart:()=>{clearActivityProgress();resetNpcDialogue();stopMotion();map?.pause?.();},onFinish:()=>{
     const card=screen==='commission'?requestCards(s,stage,requestParts(stage,commissionIndex))[requestCard]:null;if(card?.kind==='broadcast')heardBroadcasts.add(broadcastKey(card));
     if(screen==='commission'&&!requestParts(stage,commissionIndex).every(part=>campaignDone(s,stage,part)))progressRequest();
@@ -529,10 +531,12 @@ const activityRoute=()=>[screen,stage,step,commissionIndex,requestCard,activeHab
 function scheduleActivityProgress(next,{inDialog=false}={}){
   clearActivityProgress();
   const answeredRoute=activityRoute();
+  // The picture path has to finish its last kick or step before advancing.
+  const crossing=app.querySelector?.('.link-course-animal.go')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   activityTimer=globalThis.setTimeout?.(()=>{
     activityTimer=null;
     if(activityRoute()===answeredRoute&&(!dialog.open||inDialog))next();
-  },650)??null;
+  },crossing?CROSS_MS+180:650)??null;
 }
 // Resume an interrupted transition after a dialog or a backgrounded tablet returns.
 function resumeActivityProgress(){

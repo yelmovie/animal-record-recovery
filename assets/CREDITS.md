@@ -285,3 +285,7 @@ AI로만 만든 결과물은 저작권 보호가 제한될 수 있다. 상업 �
 
 - `sfx/wrong.mp3`: 부드럽게 내려가는 두 음(Bb3 → F3, 두 번째 음이 4반음 처지며 살짝 떨림). 외부 녹음·라이브러리·생성 서비스를 쓰지 않고 코드로 합성했다(스크립트 `tools/synth-wrong.mjs`의 변형 `i`: `node tools/synth-wrong.mjs out.wav i`, 48 kHz WAV → 44.1 kHz 모노 128 kbps MP3). 권리는 프로젝트에 있다.
 - 바꾼 까닭: 원래 `sfx/retry.mp3`(Pixabay)가 earshot에서 「success chime」(z 4.2)으로 들렸다. 새 소리는 「wrong answer, try again」 z 3.4, 「success chime」 z 2.1. 원본 `retry.mp3`는 덮어쓰지 않고 남겨 두었고 빌드에는 들어가지 않는다. 자세한 값은 `docs/reviews/AUDIO-FIX-20261206.md`.
+
+## 생태의 물가 이동 동작 · 2026-12-29
+
+토끼, 바다 물고기, 오리, 나비, 개구리, 게의 그림은 GPT 이미지로 생성했다. 동물마다 같은 배율과 기준점에 맞춘 여섯 자세를 투명 WebP 한 줄에 담았다. `relay/motion-*.webp`는 탐방 방송, 생활 길과 이어달리기에서 해당 동물이 이동할 때 쓴다. 이동 거리와 재생 시간은 동작을 관찰하기 위한 연출이다.

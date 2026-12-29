@@ -49,10 +49,12 @@
 #app #main .link-course .link-run-head .animal{width:72px;height:72px}
 .link-course-pic{position:relative;flex:1 1 auto;min-height:180px;border-radius:16px;overflow:hidden;border:2px solid #4a3a22;background:#cfe7f3}
 .link-course-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#app #main .link-course-animal{position:absolute;bottom:10%;left:var(--at);width:clamp(90px,14%,150px);animation:link-go 1.4s ease-out}
-#app #main .link-course-animal .animal{display:block;width:100%;height:auto}
-#app #main .link-course-animal.stuck{animation:link-stuck 1.4s ease-in-out}
-@keyframes link-go{from{left:4%}to{left:var(--at)}}
+.link-course-animal,.cast-animal{position:absolute;left:4%;bottom:6%;width:auto;pointer-events:none}
+.link-course-animal.at-end,.cast-animal.at-end{left:96%;transform:translateX(-100%)}
+.link-course-animal{bottom:10%;width:clamp(96px,17%,180px)}
+.frog .link-course-animal{bottom:14%;aspect-ratio:324/144}
+.crab .link-course-animal{aspect-ratio:288/148}
+.link-course-animal.stuck,.cast-animal.stuck{animation:link-stuck .7s ease-in-out}
 @keyframes link-stuck{0%,100%{left:4%}35%{left:9%}}
 .link-course-actions{display:flex;justify-content:center}
 #app #main .link-course-actions .btn{min-height:56px;font-size:20px}
@@ -75,12 +77,19 @@
 .cast-run{display:grid;gap:10px}
 .cast-scene{position:relative;height:clamp(96px,15vh,130px);border-radius:14px;overflow:hidden;border:2px solid #4a3a22;background:#d8ecd0}
 .cast-scene>img,.cast-scene>.sprite{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cast-animal{position:absolute;bottom:6%;left:6%;width:clamp(56px,14%,96px)}
-.cast-animal img,.cast-animal svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 4px #0004)}
-.cast-animal.at-end{left:70%}
-.cast-animal.go{animation:cast-go 1.6s ease-out}
-@keyframes cast-go{from{left:6%}to{left:70%}}
-.cast-animal.stuck{left:20%;animation:link-stuck .5s ease-in-out 2}
+.cast-scene{container-type:size}
+.cast-animal[data-animal=rabbit]{height:min(70%,26cqw);aspect-ratio:300/210}
+.cast-animal[data-animal=marine]{height:min(60%,20cqw);aspect-ratio:288/148;bottom:20%}
+.cast-animal[data-animal=duck]{height:min(86%,26cqw);aspect-ratio:288/184;bottom:5%}
+.cast-animal[data-animal=butterfly]{height:min(85%,32cqw);aspect-ratio:200/264;bottom:6%}
+/* Clip at the boundary of one cell, never at the waterline. */
+.motion-frames{position:absolute;inset:0;overflow:hidden;filter:drop-shadow(0 2px 2px #142a274d)}
+#app #main .motion-frames>img{display:block;position:absolute;inset:0 auto auto 0;width:600%;max-width:none;height:100%;max-height:none;object-fit:fill;pointer-events:none}
+.paw-shadow{position:absolute;left:24%;bottom:-1%;width:52%;height:10%;border-radius:50%;background:radial-gradient(ellipse,#30231394,transparent 70%)}
+.paddle-wake{position:absolute;top:64%;left:-12%;width:108%;height:9%;border:2px solid #ecffffbd;border-top:0;border-radius:50%;box-shadow:0 3px 0 #1b706850}
+.paddle-wake::after{content:"";position:absolute;top:105%;left:8%;width:88%;height:24%;border-radius:50%;background:#f2ffff99}
+#app #main .cast-replay:not([hidden]){position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:4px;border-radius:22px;min-height:44px;padding:5px 13px;border:1px solid #fff8dc8c;color:white;background:#163e32ed;font:700 17px/1.25 var(--font-body);cursor:pointer}
+.cast-replay[hidden]{display:none}
 .cast-row{margin:0;padding:8px 10px;border:2px solid transparent;border-radius:12px}
 .cast-row.retry{border-color:#d98a2b;background:#fff6dc}
 .cast-row legend{font-size:18px;font-weight:700}
@@ -90,7 +99,7 @@
 #app .cast-place-card>img,#app .cast-place-card>.sprite{display:block;width:100%;height:64px;object-fit:cover;border-radius:8px}
 .cast-actions{display:flex;justify-content:center}
 #app .cast-actions .btn{min-height:56px;font-size:20px}
-@media (prefers-reduced-motion:reduce){.cast-animal.go{animation:none}.cast-animal.stuck{animation:none}}
+@media (prefers-reduced-motion:reduce){.cast-animal.stuck{animation:none}.cast-replay{display:none!important}}
 /* 2026-12-25: body-part cards lead with a picture of the part (paths and frog/crab parts) */
 .part-pic{display:block;width:64px;height:64px;margin:0 auto 4px;object-fit:contain;pointer-events:none}
 #app .choice:has(.part-pic)>span{display:grid;justify-items:center;text-align:center;gap:2px}
@@ -114,7 +123,6 @@
 #app .cast-scene>img,#app .cast-place-card>img{object-position:center bottom}
 .cast-where{position:absolute;top:6px;left:8px;padding:2px 10px;border-radius:999px;background:#fffbe9e6;color:#3b2f1c;font-size:18px}
 .cast-run:has(.retry-note) .cast-scene{height:clamp(72px,10vh,96px)}
-.cast-run:has(.retry-note) .cast-animal{width:clamp(48px,10%,72px)}
 .cast-row .retry-note{margin-top:6px;padding:6px 10px}
 /* the swim lane shows the shoe alone on the water: no bench card, no spot guides; the title gets its own backing over the bench */
 #app #main .swim-shoe .assembly-art{background:none;border:0}
@@ -126,21 +134,7 @@
 #app #main .swim-shoe>.assembly>svg.assembly-art,#app #main .swim-shoe>svg.assembly-art{mix-blend-mode:multiply}
 #app #main .swim-shoe.ghost{opacity:1}
 #app #main .swim-shoe.ghost svg.assembly-art{opacity:.45}
-/* the found-place tag sits top right and the run stops short of it, so it never covers the animal; a duck paddles on the
-   water with the relay's swim strip, and a fish swims mid-water */
 .cast-where{left:auto;right:8px}
-.cast-animal{width:clamp(56px,12%,84px)}
-.cast-animal.at-end{left:50%}
-@keyframes cast-go{from{left:6%}to{left:50%}}
-.cast-swim{display:block;width:100%;aspect-ratio:1.902;background:var(--sheet) 0 0/400% 100% no-repeat;filter:drop-shadow(0 4px 4px #0004)}
-.cast-animal.go .cast-swim{animation:cast-paddle .55s steps(4) infinite}
-@keyframes cast-paddle{to{background-position-x:133.333%}}
-.cast-animal[data-animal=marine]{bottom:24%}
-@media (prefers-reduced-motion:reduce){.cast-animal.go .cast-swim{animation:none}}
-/* the strip draws the feet under the body: cut them at the water line and leave a ripple there, so the duck floats */
-.cast-swim{clip-path:inset(0 0 30% 0)}
-.cast-animal[data-animal=duck]{bottom:-6%}
-.cast-animal[data-animal=duck]:has(.cast-swim)::after{content:'';position:absolute;left:4%;right:10%;bottom:27%;height:6px;border-radius:50%;background:#ffffffa0}
 /* the commission page lays options out at 170px or wider; the path's three part cards always share one row instead
    (long names wrap inside the card), so the run button stays in view */
 #app #main .cast-row .record-options{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}

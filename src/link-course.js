@@ -3,6 +3,7 @@
 // part the animal does not use for moving never gets across. Crossing fills 사는 곳 (the path) · 몸 (the part held) ·
 // 움직이는 방법 (how it crossed). One rule for the 3D path and the picture screen. No three.js here.
 // Sizes and speeds are diagram values for small hands, not measured animal performance.
+import {MOTION_ART} from './animal-motion.js';
 import {LINKS} from './expedition.js';
 import {withParticle} from './korean.js';
 
@@ -40,4 +41,4 @@ export function tryCourse(animal,part,seconds=14){const r=createRunner();for(let
 export function stuckReason(animal,part){const c=COURSE[animal],label=LINKS[animal]?.body.find(([v])=>v===part)?.[1];if(!c||!label)return '몸 부분을 하나 골라 들어 봐.';
  return `${withParticle(label,'으로/로')}는 ${c.push} 밀려 앞으로 가지 않아. 영상에서 ${animal==='frog'?'개구리가 무엇으로 물을 밀었는지':'게가 무엇으로 땅을 밀었는지'} 떠올려 봐.`;}
 // Painted art shipped in assets/relay (generated 2026-11-17). The path is complete without any of it.
-export const RUN_ART=['backdrop-coast','backdrop-forest','backdrop-pond','prop-arch','prop-boulder','prop-bush','prop-kelp','prop-oak','prop-pine','prop-searock','tile-grass','tile-hedge','tile-mud','tile-sand','sprite-butterfly','sprite-crab','sprite-duck','sprite-frog','sprite-marine','sprite-rabbit'];
+export const RUN_ART=['backdrop-coast','backdrop-forest','backdrop-pond','prop-arch','prop-boulder','prop-bush','prop-kelp','prop-oak','prop-pine','prop-searock','tile-grass','tile-hedge','tile-mud','tile-sand',...MOTION_ART];

@@ -5,6 +5,7 @@
 import {T,texture,blobShadow} from './stage3d.js';
 import {bindDirectionPad,mapKeyDirection} from './map-controls.js';
 import {TRACK,ORDER,PADS,LANE,WATER_Y,RELAY_ART,SPRITES,FRAMES,FOOT,spriteName,spriteFrame,hopLift,groundTop,blockersOf,createRunner,beginSection,stepRunner} from './relay-course.js';
+import {hopOffset} from './animal-motion.js';
 import {relayKind} from './relay.js';
 import {assetURL} from './assets.js';
 import {artURL} from './presentation.js';
@@ -28,7 +29,7 @@ const speckle=(base,dots,n=260,long=false)=>texture(128,(g,s)=>{const r=rng(base
 export function warm(){for(const url of [...Object.values(PICTURES).map(p=>p.url()),...RELAY_ART.map(paintedURL)]){const i=new Image();i.decoding='async';i.src=url;}}
 
 export function create(host,options){
-  let o=options,dead=false,raf=0,last=0,token=null,animal='',clock=0;
+  let o=options,dead=false,raf=0,last=0,token=null,animal='',clock=0,hopTime=0;
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;
   const canvas=renderer.domElement,box=document.createElement('div');box.className='relay3d';canvas.setAttribute('aria-label','이어달리기 길');canvas.setAttribute('role','img');box.append(canvas);
@@ -165,23 +166,29 @@ export function create(host,options){
   }
   function pose(){
     const p=PICTURES[animal];if(!p||!sprite.visible)return;
-    const kind=runner.kind,still=reduced(),t=clock,swim=kind==='swim',sheet=sheets[animal]&&sprite.material.map===sheets[animal]?SPRITES[animal]:null;
-    const h=sheet?sheet.h:p.h,w=sheet?h*sheet.aspect:p.h*(p.w||1),sink=sheet?sheet.sink||0:p.sink||0;let y=runner.y,turn=0,wide=1;
+    const kind=runner.kind,still=reduced(),t=kind==='jump'?hopTime:clock,swim=kind==='swim',sheet=sheets[animal]&&sprite.material.map===sheets[animal]?SPRITES[animal]:null;
+    const h=sheet?sheet.h:p.h,w=sheet?h*sheet.aspect:p.h*(p.w||1),sink=sheet?sheet.sink||0:p.sink||0;let x=runner.x,y=runner.y,turn=0,wide=1;
     if(swim&&p.under){y=WATER_Y-.6+(still?0:Math.sin(t*3)*.05);turn=still||!runner.moving?0:Math.sin(t*9)*.07;}
     else if(swim){y=WATER_Y-h*sink+(still?0:Math.sin(t*3)*.03);turn=still?0:Math.sin(t*2.3)*.035;}
-    else if(kind==='fly'){wide=runner.ground||sheet?1:.42+.58*Math.abs(Math.cos(t*(runner.acting?21:11)));turn=-runner.face*.95;y=runner.y+.25;}
-    else if(kind==='jump'){if(!runner.ground)turn=runner.face*Math.max(-.32,Math.min(.32,runner.vy*.04));else if(runner.moving&&!still)y+=sheet?hopLift(t,.22):Math.abs(Math.sin(t*10))*.14;}
+    else if(kind==='fly'){wide=runner.ground||sheet?1:.42+.58*Math.abs(Math.cos(t*(runner.acting?21:11)));turn=sheet?0:-runner.face*.95;y=runner.y+.25;}
+    else if(kind==='jump'&&!still){
+      if(!runner.ground)turn=runner.face*Math.max(-.18,Math.min(.18,runner.vy*.024));
+      else if(runner.moving){
+        y+=sheet?hopLift(t,.48):Math.abs(Math.sin(t*10))*.14;
+        if(sheet)x+=hopOffset(t,runner.vx);
+      }
+    }
     else if(kind==='walk'&&runner.moving&&!still){y+=Math.abs(Math.sin(t*15))*.05;turn=Math.sin(t*15)*.05;}
-    // The strips all face right; a frame is a quarter of the texture, mirrored when the animal heads left.
-    const face=p.top?1:runner.face*(p.flip&&!sheet?-1:1),map=sprite.material.map,n=sheet?FRAMES:1;
+    // Side-view sheets follow the runner. Only the old butterfly fallback is seen from above.
+    const face=animal==='crab'||(p.top&&!sheet)?1:runner.face*(p.flip&&!sheet?-1:1),map=sprite.material.map,n=sheet?FRAMES:1;
     const frame=sheet&&!still?spriteFrame(animal,{kind,ground:runner.ground,vy:runner.vy,moving:runner.moving,acting:runner.acting},t):0;
     if(map){map.repeat.set(face/n,1);map.offset.set((frame+(face<0?1:0))/n,0);}
-    sprite.center.set(.5,p.top||p.under?.5:sheet?FOOT:(p.foot||0));sprite.scale.set(w*wide,h,1);sprite.material.rotation=turn;sprite.position.set(runner.x,y,runner.z);
+    sprite.center.set(.5,p.top||p.under?.5:sheet?FOOT:(p.foot||0));sprite.scale.set(w*wide,h,1);sprite.material.rotation=turn;sprite.position.set(x,y,runner.z);
     ripple.visible=swim&&!p.under;if(ripple.visible){const s=still?1:1+((t*.9)%1)*.9;ripple.position.set(runner.x,WATER_Y+.02,runner.z);ripple.scale.setScalar(s);ripple.material.opacity=still?.5:.65*(2-s);}
     marker.visible=kind==='walk'||(kind==='jump'&&runner.ground)||(swim&&!!p.under);if(marker.visible)marker.position.set(runner.x,(swim?WATER_Y:runner.y)+.04,runner.z);
     // The shadow lies on whatever is under the animal: the ground, the stream in a gap, or the flower tops under the sky path.
     const top=groundTop(runner.x),under=top>-Infinity?top:runner.section==='sky'?TRACK.sky.floor-.9:-.5;
-    shadow.visible=!swim&&runner.y>=under-.05;if(shadow.visible){shadow.position.set(runner.x,under+.04,runner.z);shadow.material.opacity=.3*Math.max(.2,1-Math.max(0,runner.y-under)/5);}
+    shadow.visible=!swim&&runner.y>=under-.05;if(shadow.visible){shadow.position.set(x,under+.04,runner.z);shadow.material.opacity=.3*Math.max(.2,1-Math.max(0,runner.y-under)/5);}
   }
   // Input: on-screen pad and action button first, the keyboard beside them.
   // A short tap still counts: each direction press is kept for at least STEP_MS, and the action button for ACT_MS,
@@ -209,6 +216,7 @@ export function create(host,options){
     raf=0;if(dead||document.hidden)return;const dt=Math.min(.05,last?(now-last)/1000:0);last=now;clock+=dt;
     if(running()){
       const out=stepRunner(runner,dt,input());
+      hopTime=runner.ground&&runner.moving?hopTime+dt:0;
       for(const i of out.pieces){gems[runner.section][i].visible=false;o.onPiece?.(runner.pieces.length);}
       if(out.jumped)o.onJump?.();
       if(out.fell)o.onFall?.(runner.falls);
