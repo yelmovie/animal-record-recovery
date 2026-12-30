@@ -78,8 +78,23 @@ function setupPanels(){
       const key=panelKey(selector,group);
       // The gallery opens on the room of the place the learner just finished, not always room 1.
       let current=Math.min(panelPages.get(key)??(selector==='.museum-exhibits'?Math.max(0,stage-1):0),panels.length-1);
-      const nav=document.createElement('nav');nav.className='panel-tabs';nav.setAttribute('aria-label','내용 선택');
-      panels.forEach((panel,i)=>{const button=document.createElement('button');button.type='button';button.className='btn quiet';const num=document.createElement('span');num.className='tab-num';num.textContent=String(i+1);button.append(num,labels?.[i]||panel.querySelector('h2,h3,b,legend')?.textContent||`${i+1}번 기록`);button.addEventListener('click',()=>{current=i;panelPages.set(key,i);update();if(selector==='.museum-exhibits'){host.scrollTop=0;panels[i].scrollTop=0;}});nav.append(button);});
+      const gallery=selector==='.museum-exhibits';
+      const nav=document.createElement('nav');nav.className='panel-tabs';
+      nav.setAttribute('aria-label',gallery?'전시실 선택':'내용 선택');
+      panels.forEach((panel,i)=>{
+        const button=document.createElement('button');button.type='button';button.className='btn quiet';
+        const num=document.createElement('span');num.className='tab-num';num.textContent=String(i+1);
+        if(gallery){
+          button.setAttribute('aria-label',(i+1)+'번 '+panel.getAttribute('aria-label'));
+          button.innerHTML=icon(panel.dataset.roomIcon);
+          button.prepend(num);
+        }else button.append(num,labels?.[i]||panel.querySelector('h2,h3,b,legend')?.textContent||`${i+1}번 기록`);
+        button.addEventListener('click',()=>{
+          current=i;panelPages.set(key,i);update();
+          if(gallery){host.scrollTop=0;panels[i].scrollTop=0;}
+        });
+        nav.append(button);
+      });
       // Steps read as a sequence: finished panels get a check, and once the open one is finished the next tab says "다음".
       const finished=p=>p.classList.contains('done')||(()=>{const groups=[...p.querySelectorAll('.choices,.problem-options,.design-choices')],name=p.querySelector('#invention-name');return groups.length>0&&groups.every(g=>g.querySelector('.selected'))&&(!name||!!name.value.trim());})();
       function update(){const done=panels.map(finished);if(selector==='.design-options')done[2]=!!(s.designs[0].structure&&s.designs[0].spot);const next=selector!=='.design-options'&&done[current]?done.findIndex((d,i)=>i>current&&!d):-1;panels.forEach((p,i)=>{p.hidden=i!==current;nav.children[i].setAttribute('aria-pressed',String(i===current));nav.children[i].classList.toggle('tab-done',done[i]);nav.children[i].classList.toggle('tab-next',i===next);});

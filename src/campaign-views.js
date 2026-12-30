@@ -192,83 +192,128 @@ export function commissionView(s,v){
  return '<main id="main" tabindex="-1" class="commission-page unified-request stage-'+stage+(card.kind==='broadcast'&&card.animal?' broadcast-request-page':'')+'"><div class="commission-layout"><aside class="client-card">'+npcPortrait(c)+'<div><small>'+c.npc+'의 '+(challenge?(stage===2?'선택 도전':'마지막 도전'):'부탁')+'</small><h1>'+(challenge?c.challenge.title:c.title)+'</h1></div><p>'+c.exhibit+'에 필요한 기록을 완성해 줘.</p>'+(!challenge?btn('편지 다시 읽기','commission-letter','quiet','data-id="'+stage+'"'):'')+commissionTabs(s,stage,index)+'</aside><section class="commission-work request-deck">'+deckNav(s,stage,cards,k,v,progress,cardDone(s,stage,card))+'<div class="request-parts single-part">'+panel+'</div><div class="commission-feedback '+(v.feedback?.good?'good':'')+(v.feedback?' has-feedback':'')+'" role="status"><button type="button" class="buddy-toggle" aria-label="모리에게 할 일 물어보기">'+mori(v.feedback?.good?7:2)+'</button><p>'+esc(v.feedback?.text||(done?'보낸 답장은 전시관에 보관돼 있어.':allReady?'카드를 모두 채웠어! ‘'+finishLabel+'’를 눌러 마무리해.':all?'선택한 설명을 확인하고 있어.':challenge?'관찰한 근거로 도전해 봐.':'설명을 맞게 고르면 다음 카드로 이어져.'))+'</p></div><footer class="commission-footer">'+btn('지도 보기','map','quiet')+(done&&challenge&&stage===3?conceptButton('habitat-life','정리 영상 보기'):'')+finish+'</footer></section></div></main>';
 }
 export function commissionThanks(s,id){const c=COMMISSIONS[id-1],thanks=id===5&&s.studioRecord?'네 상상으로 공방에 새로운 작품이 생겼어! 친구들이 네 그림과 소개를 보며 또 다른 발명을 떠올릴 거야.':c.thanks;return `<section class="commission-thanks">${npcPortrait(c)}<div><small>${c.npc}의 답장</small><p>${thanks}</p><b>${c.badge} 배지 · ${c.exhibit}</b></div></section><div class="commission-reward-links">${btn('내 전시물 보기','gallery','secondary')}</div>`;}
-function exhibitVisual(s,stage,index,d){
- if(stage===5)return '<div class="museum-model">'+retestDiagram(designProblem(s,index),Number(d.answers.choice)||1)+'</div>';
- const rows=missionRows(s,stage,index,d);
- if(stage===2&&index===1)return '<div class="museum-sort-groups">'+[['yes','O','기준에 맞는 동물'],['no','X','기준과 다른 동물']].map(([key,symbol,label])=>'<div class="museum-sort-group"><span class="museum-sort-symbol">'+symbol+'</span><div class="museum-specimens" aria-label="'+label+'">'+rows.filter(r=>d.answers[r.key]===key).map(r=>'<figure>'+animal(r.animal)+'<figcaption>'+ANIMALS[r.animal].name+'</figcaption></figure>').join('')+'</div></div>').join('')+'</div>';
- const ids=stage===2&&index===0?['hen','bat']:[...new Set(rows.flatMap(r=>r.animal?[r.animal]:ANIMALS[d.answers[r.key]]?[d.answers[r.key]]:[]))];
- return '<div class="museum-specimens">'+ids.map(id=>{const photo=stage===3?normalizeMotionPhoto(s.inquiry.motionPhotos?.[id]):null;return '<figure>'+(photo?'<img class="museum-captured-photo" src="'+photo.dataURL+'" alt="'+ANIMALS[id].name+'의 내가 찍은 전시 사진">':animal(id))+'<figcaption>'+ANIMALS[id].name+'</figcaption></figure>';}).join('')+'</div>';
-}
-const ROOM_THEMES=[
- {topic:'관찰과 비교',caption:'작은 차이를 찾아낸 눈으로, 첫 번째 전시를 열었어.',collection:'몸의 특징 수집품'},
- {topic:'기준과 분류',caption:'서로 다른 친구들이 너희의 기준으로 제자리를 찾았어.',collection:'분류 정원의 수집품'},
- {topic:'환경과 생활',caption:'사는 곳과 몸의 특징이 이어지는 생태 이야기를 만나 봐.',collection:'움직임의 기록'},
- {topic:'단서와 발견',caption:'흩어졌던 단서들이 모여 동물의 이름을 되찾았어.',collection:'이름을 되찾은 기록'},
- {topic:'자연에서 얻은 상상',caption:'동물에게서 시작된 아이디어가 너만의 작품이 되었어.',collection:'생활 속 발명품'},
+
+// Only saved work belongs on display. Room names are announced by assistive technology.
+const ROOMS=[
+ ['leaf','동물 관찰'],['layers','동물 분류'],['sound','생태 방송'],['search','단서 찾기'],['tool','내 발명품'],
 ];
-// General museum-label facts shown beside the learner's restored sentence.
-const MUSEUM_NOTES={
- frog:{habitat:'논, 연못, 냇가',notes:['올챙이 때는 물속, 자라면 물과 땅을 오가.','긴 뒷다리로 멀리 뛰어.']},
- crab:{habitat:'갯벌, 바닷가 바위틈',notes:['집게다리로 먹이를 집어.','주로 옆으로 걸어.']},
- duck:{habitat:'연못, 호수, 강',notes:['물갈퀴로 헤엄쳐.','깃털이 물에 잘 안 젖어.']},
- rabbit:{habitat:'풀밭, 숲 가장자리',notes:['긴 귀로 소리를 잘 들어.','앞니가 평생 자라.']},
-};
-function exhibitFacts(rows,d){
- const picked=r=>esc(r.options.find(o=>o[0]===d.answers[r.key])?.[1]||'아직 비어 있어');
- // Proof rows are practice steps, not exhibit copy.
- return '<div class="museum-facts">'+rows.filter(r=>!/proof/.test(r.key)).map(r=>{const info=MUSEUM_NOTES[r.animal];
-  if(!info)return '<div class="museum-fact"><span>'+esc(r.label)+'</span><p>'+picked(r)+'</p></div>';
-  const name=ANIMALS[r.animal].name,caption=r.label.replace(name+'의 ','');
-  return '<div class="museum-fact museum-entry"><div class="museum-entry-id"><h4>'+name+'</h4><p class="museum-habitat"><b>사는 곳</b>'+esc(info.habitat)+'</p></div><div class="museum-entry-text"><p class="museum-restored">'+(caption==='설명'?'':'<b>'+esc(caption)+'</b>')+picked(r)+'</p><ul class="museum-notes">'+info.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></div></div>';
- }).join('')+'</div>';
+const HABITAT_LABELS={frog:'논, 연못, 냇가',crab:'갯벌, 바닷가 바위틈',duck:'연못, 호수, 강',rabbit:'풀밭, 숲 가장자리'};
+const specimen=id=>`<figure>${animal(id)}<figcaption>${ANIMALS[id].name}</figcaption></figure>`;
+function sortedSpecimens(ids,answers){
+ return '<div class="museum-sort-groups">'+[['yes','O','기준에 맞는 동물'],['no','X','기준과 다른 동물']].map(([key,symbol,label])=>
+  `<div class="museum-sort-group"><span class="museum-sort-symbol">${symbol}</span><div class="museum-specimens" aria-label="${label}">${ids.filter(id=>answers[id]===key).map(specimen).join('')}</div></div>`
+ ).join('')+'</div>';
 }
-function displayCase(s,c,index,d,body,extra=''){
- const m=commission(c.id,index),theme=ROOM_THEMES[c.id-1];
- return `<section class="museum-display ${extra}"><div class="museum-case"><div class="museum-vitrine"><div class="museum-vitrine-content">${exhibitVisual(s,c.id,index,d)}</div><span class="museum-vitrine-tag">${theme.collection}</span></div><div class="museum-plinth"><span>소장번호 0${c.id} · 0${index+1}</span><span>${icon('check')} 복구한 기록</span></div></div><div class="museum-label"><div class="museum-label-heading"><span>${theme.topic}</span><span class="museum-label-mark" aria-hidden="true">${icon('leaf')}</span></div><h3>${esc(m.title)}</h3>${body}</div></section>`;
+function displayCase(visual,body,extra=''){
+ return `<section class="museum-display ${extra}"><div class="museum-case">${visual}</div><div class="gallery-notes">${body}</div></section>`;
+}
+const chosen=(row,draft)=>esc(row.options.find(o=>o[0]===draft.answers[row.key])?.[1]||'');
+function observationCase(rows,draft){
+ const animals=rows.filter(row=>row.animal&&!row.key.includes('proof'));
+ const pair=animals.map(row=>{
+  const id=row.animal,name=ANIMALS[id].name;
+  return `<figure>${animal(id)}<figcaption>${name}</figcaption>
+   <small><b class="sr-only">사는 곳</b>${HABITAT_LABELS[id]}</small>
+   <p>${chosen(row,draft)}</p></figure>`;
+ }).join('');
+ const shared=rows.filter(row=>!row.animal&&!row.key.includes('proof')).map(row=>`<p>${chosen(row,draft)}</p>`).join('');
+ return displayCase(`<div class="museum-specimens">${pair}</div>`,shared,'gallery-observations');
+}
+function clueCase(rows,draft){
+ const cards=rows.filter(row=>Object.hasOwn(ANIMALS,draft.answers[row.key])).map(row=>{
+  const id=draft.answers[row.key],clues=row.label.split(' + ').map(esc);
+  return `<figure>${animal(id)}<figcaption>${ANIMALS[id].name}</figcaption><p>${clues.join('<br>')}</p></figure>`;
+ });
+ return displayCase(`<div class="museum-specimens">${cards.join('')}</div>`,'','gallery-clues');
 }
 function galleryPhotoCollection(s){
  const photos=Object.entries(s.inquiry.motionPhotos||{}).filter(([id])=>Object.hasOwn(MOTIONS,id)).map(([id,p])=>[id,normalizeMotionPhoto(p)]).filter(([,p])=>p);
  if(!photos.length)return '';
- return '<details class="museum-motion-collection"><summary>내가 고른 관찰 사진 '+photos.length+'장 펼쳐 보기</summary><header><span>'+icon('camera')+' 탐험대의 사진벽</span><h3>내가 직접 고른 순간들</h3><p>영상을 보며 한 마리마다 한 장씩 찍은 관찰 사진이야.</p></header><div class="museum-photo-grid">'+photos.map(([id,p])=>'<figure>'+btn('<img src="'+p.dataURL+'" width="'+p.width+'" height="'+p.height+'" alt="'+(ANIMALS[id]?.name||({camel:'낙타',penguin:'펭귄'}[id]))+' 관찰 사진">','motion-photo','museum-photo-open','data-id="'+id+'" aria-label="관찰 사진 크게 보기"')+'<figcaption><b>'+(ANIMALS[id]?.name||({camel:'낙타',penguin:'펭귄'}[id]))+'</b><span>내가 고른 '+p.time.toFixed(1)+'초</span></figcaption></figure>').join('')+'</div></details>';
+ return '<details class="museum-motion-collection"><summary>'+icon('camera')+' 관찰 사진 '+photos.length+'장</summary><div class="museum-photo-grid" aria-label="내가 직접 고른 순간들">'+photos.map(([id,p])=>{
+  const name=ANIMALS[id]?.name||({camel:'낙타',penguin:'펭귄'}[id]);
+  return `<figure>${btn(`<img src="${p.dataURL}" width="${p.width}" height="${p.height}" alt="${name} 관찰 사진">`,'motion-photo','museum-photo-open',`data-id="${id}" aria-label="${name} 사진 크게 보기"`)}<figcaption>${name}<span class="sr-only">내가 고른 ${p.time.toFixed(1)}초</span></figcaption></figure>`;
+ }).join('')+'</div></details>';
 }
-// Key result first: each animal's place → body part → movement in one line; the full script opens on request.
-const broadcastSummary=(rows,d)=>'<ul class="museum-cast-summary">'+[...new Set(rows.map(r=>r.animal||r.key))].map(id=>'<li><b>'+(ANIMALS[id]?.name||'낙타')+'</b> '+rows.filter(r=>(r.animal||r.key)===id).map(r=>esc(r.options.find(o=>o[0]===d.answers[r.key])?.[1]||'')).join(' → ')+'</li>').join('')+'</ul>';
-// One broadcast with an opening and closing, plus individual scenes to explore on screen.
 function galleryBroadcast(s,done){
- const records=[...done,...(campaignDone(s,3,2)?[2]:[])].map(i=>{
-  const draft=s.campaign.records[`3-${i}`];
-  return {draft,rows:missionRows(s,3,i,draft),title:['숲에서 바다까지','연못에서 꽃밭까지','사막과 추운 바다'][i],index:i};
+ const records=[...done,...(campaignDone(s,3,2)?[2]:[])].map(index=>{
+  const draft=s.campaign.records[`3-${index}`];
+  return {draft,rows:missionRows(s,3,index,draft),index};
  });
- const rows=records.flatMap(record=>record.rows),draft={answers:Object.assign({},...records.map(record=>record.draft.answers))};
- return `<section class="museum-broadcast-station" aria-label="살아 있는 생태 방송"><header><h3>${icon('sound')} 하늘이와 떠나는 생태 탐방</h3><p>방송을 한 번에 듣거나, 궁금한 장면을 골라 살펴봐.</p>${broadcastAudioControl(rows,draft,broadcastScript(rows,draft))}</header><div class="museum-broadcast-scenes">${records.map(({rows,draft,title,index})=>{
-  const animals=[...new Set(rows.map(row=>row.animal||row.key))];
-  return `<section class="museum-broadcast-scene" data-broadcast-chapter="${index}"><h4>${title}</h4><div class="museum-broadcast-cast">${animals.map(id=>`<figure>${id==='camel'?`<img class="animal" src="${motionVideoURL(id,'webp')}" alt="낙타">`:animal(id)}<figcaption>${ANIMALS[id]?.name||'낙타'}</figcaption></figure>`).join('')}</div>${broadcastSummary(rows,draft)}<details class="museum-more"><summary>이 장면의 방송 원고 읽기</summary>${broadcastCopy(rows,draft)}</details></section>`;
- }).join('')}</div></section>`;
+ const rows=records.flatMap(r=>r.rows),draft={answers:Object.assign({},...records.map(r=>r.draft.answers))};
+ return `<section class="museum-broadcast-station">
+  <div class="museum-broadcast-scenes">${records.map(({rows,draft,index})=>{
+   const animals=[...new Set(rows.map(r=>r.animal||r.key))];
+   const cast=animals.map(id=>{
+    const line=rows.filter(r=>(r.animal||r.key)===id).map(r=>chosen(r,draft)).join(' → ');
+    const image=id==='camel'?`<img class="animal" src="${motionVideoURL(id,'webp')}" alt="낙타">`:animal(id);
+    return `<li>${image}<div><b>${ANIMALS[id]?.name||'낙타'}</b> ${line}</div></li>`;
+   }).join('');
+   return `<section class="museum-broadcast-scene" data-broadcast-chapter="${index}"><ul class="museum-cast-summary">${cast}</ul><details class="museum-more"><summary>원고 보기</summary>${broadcastCopy(rows,draft)}</details></section>`;
+  }).join('')}</div>
+  ${broadcastAudioControl(rows,draft,broadcastScript(rows,draft))}
+ </section>`;
 }
-function galleryRecords(s,c,done){
- if(c.id===3&&done.length)return galleryBroadcast(s,done)+galleryPhotoCollection(s);
- return galleryRecordDisplays(s,c,done)+(c.id===3?galleryPhotoCollection(s):'');
-}
-// Exhibit cards keep the criterion and its clues together (2026-12-22).
 const clueList=groups=>'<dl class="museum-clues">'+groups.map(([term,lines])=>'<div><dt>'+term+'</dt>'+lines.map(line=>'<dd>'+line+'</dd>').join('')+'</div>').join('')+'</dl>';
-// The learner's own first criterion from 1장: the two groups, the clue seen on each animal and the one-line reason.
 function firstSortCard(s){
  if(!firstSortDone(s))return '';
- const f=s.firstSort,c=FIRST_SORT[f.criterion],theme=ROOM_THEMES[0];
- const groups='<div class="museum-sort-groups">'+[['yes','O','기준에 맞는 동물'],['no','X','기준과 다른 동물']].map(([key,symbol,label])=>'<div class="museum-sort-group"><span class="museum-sort-symbol">'+symbol+'</span><div class="museum-specimens" aria-label="'+label+'">'+FIRST_SORT_ANIMALS.filter(id=>f.answers[id]===key).map(id=>'<figure>'+animal(id)+'<figcaption>'+ANIMALS[id].name+'</figcaption></figure>').join('')+'</div></div>').join('')+'</div>';
- return `<section class="museum-display museum-first-sort"><div class="museum-case"><div class="museum-vitrine"><div class="museum-vitrine-content">${groups}</div><span class="museum-vitrine-tag">${theme.collection}</span></div><div class="museum-plinth"><span>관찰의 숲 · 첫 번째 비교</span><span>${icon('check')} 내가 남긴 기록</span></div></div><div class="museum-label"><div class="museum-label-heading"><span>${theme.topic}</span><span class="museum-label-mark" aria-hidden="true">${icon('leaf')}</span></div><h3>내가 정한 첫 기준 · ${c.word}</h3><p class="museum-criterion">${c.question}</p>${clueList([['단서',FIRST_SORT_ANIMALS.map(id=>'<b>'+ANIMALS[id].name+'</b> '+c.clues[id])],['이유',[esc(f.reason)]]])}</div></section>`;
+ const f=s.firstSort,c=FIRST_SORT[f.criterion];
+ return displayCase(sortedSpecimens(FIRST_SORT_ANIMALS,f.answers),
+  `<p class="museum-criterion">${c.question}</p>${clueList([['단서',FIRST_SORT_ANIMALS.map(id=>'<b>'+ANIMALS[id].name+'</b> '+c.clues[id])],['이유',[esc(f.reason)]]])}`,'museum-first-sort');
 }
-function galleryRecordDisplays(s,c,done){
- if(c.id===5&&s.studioRecord){const record=s.studioRecord;return `<section class="museum-display museum-studio"><div class="museum-art-frame"><span class="museum-art-caption">${done.length===2?'내 상상이 전시된 작품':'전시를 기다리는 내 작품'}</span>${studioArtwork(record)}<span class="museum-art-nameplate">어린이 발명가의 소장 작품</span></div><div class="museum-label museum-art-label"><div class="museum-label-heading"><span>자연에서 얻은 상상</span>${icon('leaf')}</div><h3>${esc(record.title)}</h3>${studioIntroduction(record)}</div></section><div class="museum-art-actions">${btn(icon('download')+' 작품 카드 저장','studio-download','secondary')}${s.records.designs[0]?`<details class="museum-first-invention"><summary>아이디어를 빌려 연습한 발명</summary><h3>${esc(s.records.designs[0].name||'첫 발명')}</h3><div class="museum-model">${retestDiagram(s.records.designs[0].problem,s.records.designs[0].experiment?.level||1)}</div><p>동물의 특징을 빌려 본 경험에서 새로운 상상이 시작됐어.</p></details>`:''}</div>`;}
+function inventionCard(record){
+ const title=(record.title||'').trim(),intro=(record.purpose||'').trim().replace(/\s+/g,' ');
+ return `<section class="museum-display museum-studio${intro.length>96?' long-intro':''}">
+  <div class="museum-art-frame">${studioArtwork(record)}</div>
+  <div class="gallery-statement">
+   <h2 class="${title.length>16?'long-title':'short-title'}">${esc(title)}</h2>
+   <p>${esc(intro)}</p>
+   ${btn(icon('download')+' 작품 카드 저장','studio-download','gallery-save')}
+  </div>
+ </section>`;
+}
+function galleryRecords(s,c,done){
+ if(c.id===5&&s.studioRecord)return inventionCard(s.studioRecord);
  const first=c.id===1?firstSortCard(s):'';
- if(!done.length&&first)return first;
- if(!done.length){if(c.id===3&&Object.values(s.inquiry.motionPhotos||{}).some(p=>normalizeMotionPhoto(p)))return '<p class="museum-photo-preparing">관찰 사진이 모였어! 레인저 하늘의 부탁도 해결하면 탐방 방송을 함께 전시할 수 있어.</p>';return `<div class="museum-empty-display"><div class="museum-empty-dome" aria-hidden="true">${icon('leaf')}</div><span>전시 준비 중</span><h3>다음 발견이 머물 자리</h3><p>탐험하고 주민의 부탁을 해결하면<br>너희가 완성한 기록이 이곳에 전시돼.</p></div>`;}
- return first+done.map(i=>{const d=s.campaign.records[`${c.id}-${i}`],m=commission(c.id,i),rows=missionRows(s,c.id,i,d);
-  if(m.kind==='own-sort')return displayCase(s,c,i,d,'<p class="museum-criterion">'+esc(SORT_KEYS[d.answers.criterion])+'</p>'+clueList([['단서',[['yes','O 칸'],['no','X 칸']].map(([key,name])=>'<b>'+name+'</b> '+(rows.filter(r=>d.answers[r.key]===key).map(r=>esc(r.label)).join(' · ')||'없음'))]]));
-  if(m.kind==='retest'){const p=designProblem(s,i),r=RETEST[p];return displayCase(s,c,i,d,`<p class="museum-product-title">${esc((s.records.designs[i]||s.designs[i]).name)}</p><p class="museum-object-note">${esc(r?.reason||'')}</p><div class="museum-trial-tags" aria-label="비교한 모양">${d.trials.map(t=>`<span>${esc(RETEST[t.problem]?.levels[t.level-1]||'')}</span>`).join('')}</div>`);}
-  return displayCase(s,c,i,d,exhibitFacts(rows,d));
+ const photos=c.id===3?galleryPhotoCollection(s):'';
+ if(!done.length)return first||photos||`<div class="gallery-empty">${icon(ROOMS[c.id-1][0])}<p>전시 준비 중</p></div>`;
+ if(c.id===3)return galleryBroadcast(s,done)+photos;
+ return first+done.map(i=>{
+  const d=s.campaign.records[`${c.id}-${i}`],m=commission(c.id,i),rows=missionRows(s,c.id,i,d);
+  if(c.id===1)return observationCase(rows,d);
+  if(c.id===4)return clueCase(rows,d);
+  if(m.kind==='own-sort'){
+   const groups=[['yes','O 칸'],['no','X 칸']].map(([key,name])=>'<b>'+name+'</b> '+(rows.filter(r=>d.answers[r.key]===key).map(r=>esc(r.label)).join(' · ')||'없음'));
+   return displayCase(sortedSpecimens(rows.map(r=>r.animal),d.answers),`<p class="museum-criterion">${esc(SORT_KEYS[d.answers.criterion])}</p>${clueList([['단서',groups]])}`,'gallery-grouping');
+  }
+  // Older records without a drawing still have their own design results.
+  if(m.kind==='retest'){
+   const p=designProblem(s,i),name=(s.records.designs[i]||s.designs[i]).name;
+   return displayCase(`<div class="museum-model">${retestDiagram(p,Number(d.answers.choice)||1)}</div>`,`<h2>${esc(name)}</h2><p>${esc(RETEST[p]?.reason||'')}</p>`,'gallery-legacy');
+  }
+  return displayCase(`<div class="museum-specimens">${['hen','bat'].map(specimen).join('')}</div>`,
+   rows.map(r=>`<p>${d.answers[r.key]==='wings'?'둘 다 날개가 있어':chosen(r,d)}</p>`).join(''),'gallery-wings');
  }).join('');
 }
-export function galleryView(s){return `<main id="main" tabindex="-1" class="museum-page"><header class="museum-heading"><span class="overline">하루와 모리의 자연 기록 전시관</span><h1>${restoredPlaces(s).length===5?'우리 전시관이 다시 열렸어!':'우리의 발견이 전시가 되는 곳'}</h1><p>주민의 부탁 ${requestCount(s)}/5 · 마지막 도전 ${COMMISSIONS.filter(c=>campaignDone(s,c.id,2)).length}/5</p>${btn('마을로 돌아가기','map','secondary')}</header><div class="museum-exhibits">${COMMISSIONS.map(c=>{const done=[0,1].filter(i=>campaignDone(s,c.id,i)),creative=c.id===5&&s.studioRecord,theme=ROOM_THEMES[c.id-1];return `<article class="museum-exhibit museum-room-${c.id} ${done.length===2?'complete':''}" data-room="${c.id}"><header class="museum-room-heading"><span class="museum-room-number" aria-hidden="true">0${c.id}</span><div><h2>${c.exhibit}</h2><p>${done.length?theme.caption:'너희의 발견으로 이 전시실을 채워 줘.'}</p></div><div class="museum-curator">${npcPortrait(c)}<span>${done.length===2?icon('check')+' '+c.badge+' 배지':creative?'내 작품 전시 준비':`${done.length}/2 전시 준비`}</span></div></header>${galleryRecords(s,c,done)}<div class="museum-room-footer">${c.id===1&&done.length&&firstSortDone(s)?btn(`내가 정한 첫 기준 · ${FIRST_SORT[s.firstSort.criterion].word}`,'first-gallery','quiet museum-first-toggle',`aria-pressed="false" data-off="내가 정한 첫 기준 · ${FIRST_SORT[s.firstSort.criterion].word}" data-on="주민 부탁 전시 보기"`):''}${done.length===2?`<details class="museum-curator-note"><summary>${c.npc}의 전시 후기</summary><p>${creative?'네 그림과 소개가 친구들에게 새로운 상상을 선물할 거야!':c.thanks}</p></blockquote>`:''}${s.completed.includes(c.id)?btn(done.length===2?'마지막 도전'+(campaignDone(s,c.id,2)?' ✓':''):'부탁 이어 하기','commission-open','quiet',`data-id="${c.id}" data-value="${done.length===2?2:done.length}"`):''}</div></article>`;}).join('')}</div><footer>${btn(icon('book')+' 나의 탐험 일기','download','secondary')}${galleryNext(s)}</footer></main>`;}
+function galleryRoom(s,c){
+ const done=[0,1].filter(i=>campaignDone(s,c.id,i)),[symbol,label]=ROOMS[c.id-1],actions=[];
+ if(c.id===1&&done.length&&firstSortDone(s)){
+  const text=`내가 정한 첫 기준 · ${FIRST_SORT[s.firstSort.criterion].word}`;
+  actions.push(btn(text,'first-gallery','quiet museum-first-toggle',`aria-pressed="false" data-off="${text}" data-on="주민 부탁 전시 보기"`));
+ }
+ if(s.completed.includes(c.id)&&!campaignDone(s,c.id,2)){
+  actions.push(btn(done.length===2?'마지막 도전':'부탁 이어 하기','commission-open','quiet',`data-id="${c.id}" data-value="${done.length}"`));
+ }
+ return `<article class="museum-exhibit museum-room-${c.id}" data-room="${c.id}" data-room-icon="${symbol}" aria-label="${label}">
+  ${galleryRecords(s,c,done)}
+  ${actions.length?`<div class="museum-room-footer">${actions.join('')}</div>`:''}
+ </article>`;
+}
+export function galleryView(s){
+ return `<main id="main" tabindex="-1" class="record-gallery" aria-label="나의 전시관">
+  <h1 class="sr-only">나의 전시관 · 주민의 부탁 ${requestCount(s)}/5</h1>
+  <div class="museum-exhibits">${COMMISSIONS.map(c=>galleryRoom(s,c)).join('')}</div>
+  <footer>${btn(icon('book')+' 탐험 일기','download','gallery-diary')}${galleryNext(s)}</footer>
+ </main>`;
+}
 // The gallery is a stop on the way: it always offers the next place (or the certificate once all five are restored).
 function galleryNext(s){if(restoredPlaces(s).length===5)return btn('탐험 인증서 보기 '+icon('arrow'),'ending','primary');const next=STAGES.find(t=>!restoredPlaces(s).includes(t.id)&&isStageOpen(s,t.id));return next?btn('다음 탐험: '+next.name+' '+icon('arrow'),'map','primary'):'';}
